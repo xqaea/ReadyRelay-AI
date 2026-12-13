@@ -985,8 +985,19 @@ def export_incidents():
 @app.get("/notifications")
 @login_required
 def notifications():
-    items = Notification.query.filter_by(user_id=current_user().id).order_by(Notification.created_at.desc()).limit(60).all()
-    return render_template("notifications.html", notifications=items)
+    view = request.args.get("view", "all")
+    if view not in ("read", "unread"):
+        view = "all"
+    query = Notification.query.filter_by(user_id=current_user().id)
+    total = query.count()
+    if view != "all":
+        query = query.filter_by(is_read=view == "read")
+    pages = query.order_by(Notification.created_at.desc(), Notification.id.desc()).paginate(
+        page=max(1, request.args.get("page", 1, type=int)), per_page=20, error_out=False
+    )
+    if pages.page > 1 and not pages.items:
+        return redirect(url_for("notifications", view=view))
+    return render_template("notifications.html", pages=pages, view=view, total=total)
 
 
 @app.post("/notifications/<int:notification_id>/read")

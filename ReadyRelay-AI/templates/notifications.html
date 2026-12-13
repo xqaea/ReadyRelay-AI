@@ -2,16 +2,55 @@
 {% block title %}ReadyRelay AI — Notifications{% endblock %}
 {% block heading %}Notifications{% endblock %}
 {% block content %}
-<div class="page-intro"><p>Stay up to date on reports and administrator review activity.</p>{% if unread_notification_count %}<form method="post" action="{{ url_for('mark_all_notifications_read') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="secondary small">Mark all as read</button></form>{% endif %}</div>
-<section class="panel notifications-panel"><div class="panel-head"><div><span class="eyebrow">Your updates</span><h3>Recent notifications</h3></div><span class="subtle-tag">{{ unread_notification_count }} unread</span></div>
-  <div class="notification-list">
-  {% for item in notifications %}
-    <article class="notification-item {% if not item.is_read %}unread{% endif %}">
-      <span class="notification-mark">{% if item.is_read %}✓{% else %}•{% endif %}</span>
-      <div class="notification-copy"><b>{{ item.title }}</b><p>{{ item.message }}</p><small><time class="local-time" datetime="{{ item.created_at.isoformat() }}Z">{{ item.created_at.strftime('%b %d, %Y · %H:%M') }} UTC</time></small></div>
-      {% if not item.is_read %}<form method="post" action="{{ url_for('mark_notification_read', notification_id=item.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="text-action" type="submit">{{ 'Open report' if item.incident_id else 'Mark read' }} →</button></form>{% elif item.incident_id %}<a class="text-action" href="{{ url_for('incident_detail', incident_id=item.incident_id) }}">View report →</a>{% endif %}
-    </article>
-  {% else %}<div class="empty-state"><div class="empty-icon">♧</div><b>You're all caught up</b><p>New report activity and status updates will appear here.</p></div>{% endfor %}
+<section class="panel notifications-panel">
+  <div class="inbox-bar">
+    <div><span class="eyebrow">Report activity</span><h3>Recent updates</h3></div>
+    <form method="post" action="{{ url_for('mark_all_notifications_read') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="secondary small" {% if not unread_notification_count %}disabled{% endif %}>✓ Mark all as read</button>
+    </form>
   </div>
+  <nav class="inbox-tabs" aria-label="Filter notifications">
+    {% for key, count in [('all',total),('unread',unread_notification_count),('read',total-unread_notification_count)] %}
+    <a href="{{ url_for('notifications', view=key) }}" {% if view==key %}aria-current="page"{% endif %}>{{ key|title }} <span>{{ count }}</span></a>
+    {% endfor %}
+  </nav>
+  <div class="notification-list">
+  {% for item in pages.items %}
+    <article class="notification-item {{ 'unread' if not item.is_read }}">
+      <span class="notification-mark" aria-label="{{ 'Read' if item.is_read else 'Unread' }}">{{ '✓' if item.is_read else '●' }}</span>
+      <div class="notification-copy">
+        <b>{{ item.title }}</b><p>{{ item.message }}</p>
+        <time class="local-time" datetime="{{ item.created_at.isoformat() }}Z">{{ item.created_at.strftime('%b %d, %Y · %H:%M') }} UTC</time>
+      </div>
+      {% if not item.is_read %}
+      <form method="post" action="{{ url_for('mark_notification_read', notification_id=item.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="text-action">{{ 'Open report →' if item.incident_id else 'Mark as read' }}</button>
+      </form>
+      {% elif item.incident_id %}
+      <a class="text-action" href="{{ url_for('incident_detail', incident_id=item.incident_id) }}">View report →</a>
+      {% endif %}
+    </article>
+  {% else %}
+    <div class="inbox-empty">
+      <svg width="112" height="88" viewBox="0 0 112 88" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="56" cy="44" r="41" fill="currentColor" opacity=".08"/>
+        <path d="M32 45V16h48v29M42 26h28M42 34h18M32 39 21 54v17h70V54L80 39M21 54h22l5 7h16l5-7h22"/>
+        <circle cx="81" cy="22" r="14" fill="#175bc0" stroke="none"/><path d="m74 22 5 5 9-10" stroke="white"/>
+      </svg>
+      <h3>{{ "You're all caught up" if view=='unread' else 'No read notifications' if view=='read' else 'No notifications yet' }}</h3>
+      <p>{{ 'Open a notification to see it here.' if view=='read' else 'Updates will appear here when an administrator changes your report status.' }}</p>
+      <a class="secondary" href="{{ url_for('notifications') if view!='all' else url_for('incidents') }}">{{ 'Show all notifications' if view!='all' else 'Browse incidents' }} →</a>
+    </div>
+  {% endfor %}
+  </div>
+  {% if pages.pages > 1 %}
+  <nav class="pagination" aria-label="Notification pages">
+    {% if pages.has_prev %}<a href="{{ url_for('notifications', view=view, page=pages.prev_num) }}">← Newer</a>{% endif %}
+    <span>{{ pages.page }} / {{ pages.pages }}</span>
+    {% if pages.has_next %}<a href="{{ url_for('notifications', view=view, page=pages.next_num) }}">Older →</a>{% endif %}
+  </nav>
+  {% endif %}
 </section>
 {% endblock %}
