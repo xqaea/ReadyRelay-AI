@@ -147,3 +147,34 @@ body.light .auth-page :is(.feature-row b, .auth-proof span, .auth-card a:not(.bt
 }
 .auth-visual .hero-copy .pill { font-size: 11px; }
 .auth-visual .brand.large .brand-mark { width: 62px; height: 56px; }
+
+/* Keep incident priorities compact even beside multi-line titles. */
+.badge:is(.high,.medium,.low) {
+  align-self:flex-start;
+  align-items:center;
+  justify-content:center;
+  width:fit-content;
+  height:fit-content;
+  flex:none;
+  white-space:nowrap;
+  line-height:1.25;
+  border:1px solid color-mix(in srgb,currentColor 35%,transparent);
+}
+.badge.big {padding:7px 12px;gap:7px;font-size:11px}
+.badge.big::before {content:"";width:7px;height:7px;background:currentColor;border-radius:50%}
+body.light .badge.high {color:#a2152b;background:#ffe6e9}
+body.light .badge.medium {color:#854000;background:#fff0cf}
+body.light .badge.low {color:#076141;background:#dbf8ed}
+.detail-top {flex-wrap:wrap}
+.detail-top > div {min-width:0;overflow-wrap:anywhere}
+.detail-grid .panel {min-width:0;overflow-wrap:anywhere}
+@media (min-width:1100px) {
+  .detail-grid > section, .detail-grid > .side-stack {display:contents}
+  .detail-grid {grid-template-columns:minmax(0,1.65fr) minmax(310px,1fr)}
+  .detail-grid .safety-panel {grid-area:1 / 2}
+  .detail-grid .incident-header {grid-area:1 / 1}
+  .detail-grid .ai-panel, .detail-grid .side-stack > .panel:last-child {grid-column:1 / -1;margin:0}
+  .detail-grid .checklist-real {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .detail-grid .check-item:last-child:nth-child(odd) {grid-column:1 / -1}
+  .detail-grid .side-stack > .panel:last-child .panel-head {margin-bottom:6px}
+}
