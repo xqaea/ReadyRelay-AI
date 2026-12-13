@@ -10,6 +10,7 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label>Incident title <span class="required-mark">Required</span><input name="title" id="title" maxlength="180" minlength="4" placeholder="e.g. Flooding near the public market" value="{{ draft.title if draft else '' }}" required></label>
       <label>Location <span class="required-mark">Required</span><input name="location" id="location" maxlength="255" minlength="2" placeholder="Barangay, street, or nearby landmark" value="{{ draft.location if draft else '' }}" required><small class="field-hint">Be specific enough for a local reviewer to identify the area. Do not include private home details unless necessary.</small></label>
+{% include 'map.html' %}
       <label>Description <span class="required-mark">Required</span><textarea name="description" id="description" rows="7" minlength="10" maxlength="3000" placeholder="Describe observable facts, when you noticed the issue, and who or what may be affected." required>{{ draft.description if draft else '' }}</textarea><div class="input-meta"><small class="field-hint">Avoid speculation and sensitive personal information.</small><small class="char-count" id="descriptionCount">0 / 3000</small></div></label>
       <div class="tip"><span>✦</span><p><b>Helpful reports are factual.</b> Include what you saw, where it happened, and any changes you observed. Do not put yourself or others at risk to gather details.</p></div>
       <button class="primary wide" id="submitBtn" type="submit">Analyze & submit report <span>→</span></button>

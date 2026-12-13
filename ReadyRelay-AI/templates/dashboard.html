@@ -19,6 +19,7 @@
   <a class="stat stat-link" href="{{ url_for('resources') }}"><span>Available resources</span><strong>{{ available_resources }}</strong><small>{{ resources }} total listed</small></a>
 </div>
 
+{% include 'map.html' %}
 <div class="dashboard-grid">
   <section class="panel">
     <div class="panel-head"><div><span class="eyebrow">Latest activity</span><h3>Recent incidents</h3></div><a href="{{ url_for('incidents') }}">View all reports →</a></div>

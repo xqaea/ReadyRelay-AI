@@ -8,6 +8,7 @@
     <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label>Incident title<input name="title" value="{{ incident.title }}" maxlength="180" minlength="4" required></label>
       <label>Location<input name="location" value="{{ incident.location }}" maxlength="255" minlength="2" required></label>
+{% include 'map.html' %}
       <label>Description<textarea name="description" rows="7" minlength="10" maxlength="3000" required>{{ incident.description }}</textarea></label>
       <div class="tip"><span>✦</span><p>Changes are saved as a new review state. Previous AI suggestions are replaced with an updated analysis.</p></div>
       <div class="form-actions"><a class="secondary" href="{{ url_for('incident_detail', incident_id=incident.id) }}">Cancel</a><button class="primary" type="submit">Save changes →</button></div>

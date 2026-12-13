@@ -81,6 +81,8 @@ class User(db.Model):
 
 
 class Incident(db.Model):
+    latitude = db.Column(db.Float)
+    longitude = db.Column(db.Float)
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(180), nullable=False)
     description = db.Column(db.Text, nullable=False)
@@ -173,7 +175,7 @@ _database_lock = Lock()
 
 
 def ensure_database_schema():
-    """Create newly introduced tables and safely add the one additive column."""
+    """Create newly introduced tables and safely add missing columns."""
     global _database_ready
     if _database_ready:
         return
@@ -184,6 +186,10 @@ def ensure_database_schema():
         inspector = inspect(db.engine)
         if "incident" in inspector.get_table_names():
             columns = {column["name"] for column in inspector.get_columns("incident")}
+            for coordinate in ("latitude", "longitude"):
+                if coordinate not in columns:
+                    db.session.execute(text(f"ALTER TABLE incident ADD COLUMN {coordinate} FLOAT"))
+            db.session.commit()
             if "updated_at" not in columns:
                 db.session.execute(text("ALTER TABLE incident ADD COLUMN updated_at TIMESTAMP"))
                 db.session.execute(text("UPDATE incident SET updated_at = created_at WHERE updated_at IS NULL"))
@@ -221,7 +227,7 @@ def add_security_headers(response):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)")
     if APP_ENV == "production":
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
     return response
@@ -500,6 +506,22 @@ def can_manage_incident(incident):
     return bool(user and (user.role == "admin" or incident.reporter_id == user.id))
 
 
+def update_pin(incident):
+    if "latitude" not in request.form and "longitude" not in request.form:
+        return
+    lat, lng = (request.form.get(k, "").strip() for k in ("latitude", "longitude"))
+    if not lat and not lng:
+        incident.latitude = incident.longitude = None
+        return
+    try:
+        lat, lng = float(lat), float(lng)
+    except ValueError:
+        abort(400, description="Choose a valid map pin or clear it.")
+    if not (-85.05 <= lat <= 85.05 and -180 <= lng <= 180):
+        abort(400, description="Pin outside the map. Choose another location.")
+    incident.latitude, incident.longitude = round(lat, 2), round(lng, 2)
+
+
 def apply_triage(incident, title, description, location):
     result = triage_report(title, description, location)
     incident.title = title
@@ -737,7 +759,15 @@ def dashboard():
     category_rows = db.session.query(Incident.category, func.count(Incident.id)).group_by(Incident.category).order_by(func.count(Incident.id).desc()).all()
     categories = [{"name": category, "count": count} for category, count in category_rows]
     return render_template(
-        "dashboard.html", total=total, high=high, pending=pending, resolved=resolved,
+        "dashboard.html",
+        pins=[dict(lat=i.latitude, lng=i.longitude, category=i.category,
+                   severity=i.severity, status=i.status,
+                   url=url_for("incident_detail", incident_id=i.id))
+              for i in Incident.query.with_entities(
+                  Incident.id, Incident.latitude, Incident.longitude, Incident.category,
+                  Incident.severity, Incident.status
+              ).filter(Incident.latitude.isnot(None), Incident.longitude.isnot(None))],
+        total=total, high=high, pending=pending, resolved=resolved,
         resources=resources, available_resources=available_resources, week_count=week_count,
         my_reports=my_reports, recent=recent, categories=categories,
     )
@@ -760,6 +790,7 @@ def report():
         record_attempt("report")
         dupes = similar_incidents(title, description)
         incident = Incident(reporter_id=current_user().id)
+        update_pin(incident)
         apply_triage(incident, title, description, location)
         db.session.add(incident)
         db.session.commit()
@@ -788,6 +819,7 @@ def edit_incident(incident_id):
         if len(title) < 4 or len(title) > 180 or len(description) < 10 or len(description) > 3000 or len(location) < 2 or len(location) > 255:
             flash("Please check the title, location, and description lengths before saving.", "error")
             return render_template("edit_incident.html", incident=incident)
+        update_pin(incident)
         apply_triage(incident, title, description, location)
         incident.reviewed = False
         incident.status = "Pending Review"

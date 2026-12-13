@@ -1,0 +1,38 @@
+{% set picker = pins is not defined %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/map.css') }}">
+<section class="rr-map {{ 'picker' if picker else 'panel' }}" aria-label="Incident locations">
+  <h3>{{ 'Add an approximate pin (optional)' if picker else 'Incident map' }}</h3>
+  {% if picker %}
+  <p>Zoom in and tap the map. Pins are rounded to 0.01° and visible to signed-in members. Avoid private addresses.</p>
+  {% for key in ['latitude','longitude'] %}
+  <input type="hidden" name="{{ key }}" value="{{ request.form.get(key, incident[key] if incident is defined and incident[key] is not none else '') }}">
+  {% endfor %}
+  {% else %}
+  <script type="application/json" id="rr-pins">{{ pins|tojson }}</script>
+  <div class="rr-tools">
+    {% for key, label, options in [('category','categories',incident_categories),('severity','priorities',['High','Medium','Low']),('status','statuses',incident_statuses)] %}
+    <select aria-label="Filter by {{ key }}" data-field="{{ key }}">
+      <option value="">All {{ label }}</option>
+      {% for item in options %}<option>{{ item }}</option>{% endfor %}
+    </select>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <div class="rr-tools">
+    <button type="button" id="rr-locate">Use my location</button>
+    <button type="button" id="rr-world">World view</button>
+    {% if picker %}<button type="button" id="rr-clear">Clear pin</button>
+    {% else %}<button type="button" id="rr-fit">Show matches</button>{% endif %}
+  </div>
+  <div id="rr-canvas" aria-label="Interactive world map"></div>
+  {% if not picker %}<div class="rr-key"><span>High</span><span>Medium</span><span>Low</span></div>{% endif %}
+  <p id="rr-count" aria-live="polite"></p>
+  <p id="rr-info" role="status">Map unavailable? Check your internet connection.</p>
+  <p id="rr-tiles" role="status"></p>
+</section>
+<script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+{% if not picker %}
+<script defer src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
+{% endif %}
+<script defer src="{{ url_for('static', filename='js/map.js') }}"></script>
