@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}ReadyRelay AI — Resources{% endblock %}
+{% block heading %}Community resources{% endblock %}
+{% block content %}
+<div class="page-intro"><p>A shared directory of local support, facilities, and community capacity.</p>{% if is_admin %}<span class="secure-note">Administrator-managed directory</span>{% endif %}</div>
+<div class="resource-page-grid">
+  {% if is_admin %}
+  <section class="panel form-panel">
+    <div class="panel-head"><div><span class="eyebrow">Directory management</span><h3>Add a resource</h3><p class="panel-subtitle">Keep contact and availability details up to date.</p></div></div>
+    <form method="post" action="{{ url_for('resources') }}" class="resource-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Name<input name="name" maxlength="160" placeholder="Community first-aid team" required></label>
+      <label>Type<select name="resource_type" required>{% for option in resource_types %}<option>{{ option }}</option>{% endfor %}</select></label>
+      <label>Location<input name="location" maxlength="255" placeholder="Barangay / facility" required></label>
+      <label>Contact details<input name="contact" maxlength="255" placeholder="Public contact or coordinator"></label>
+      <label>Availability<select name="availability">{% for option in availability_options %}<option>{{ option }}</option>{% endfor %}</select></label>
+      <button class="primary wide" type="submit">Add to directory →</button>
+    </form>
+  </section>
+  {% else %}
+  <section class="panel resource-guide"><span class="eyebrow">Resource directory</span><h3>Find community support</h3><p class="muted">Browse resources shared by your community. Availability and contact details should be confirmed directly with the listed provider before relying on them.</p><div class="directory-stats"><div><b>{{ resources|length }}</b><span>Listed resources</span></div><div><b>{{ resources|selectattr('availability', 'in', ['Available','On-call'])|list|length }}</b><span>Available / on-call</span></div></div></section>
+  {% endif %}
+
+  <section class="panel resource-directory">
+    <div class="panel-head"><div><span class="eyebrow">Community directory</span><h3>{{ resources|length }} {{ 'resource' if resources|length == 1 else 'resources' }}</h3></div><span class="subtle-tag">Shared workspace</span></div>
+    <div class="resource-grid">
+    {% for resource in resources %}
+      <article class="resource resource-card">
+        <div class="resource-icon">{% if resource.resource_type == 'Medical' %}＋{% elif resource.resource_type == 'Transport' %}↗{% elif resource.resource_type == 'Shelter' %}⌂{% elif resource.resource_type == 'Volunteer' %}◎{% else %}▦{% endif %}</div>
+        <div class="resource-content"><b>{{ resource.name }}</b><span>{{ resource.resource_type }} · {{ resource.location }}</span><span>{{ resource.contact or 'No public contact listed' }}</span></div>
+        <em class="availability-pill availability-{{ resource.availability|lower|replace(' ', '-') }}">{{ resource.availability }}</em>
+        {% if is_admin %}<div class="resource-actions"><a href="{{ url_for('edit_resource', resource_id=resource.id) }}">Edit</a><form method="post" action="{{ url_for('delete_resource', resource_id=resource.id) }}" data-confirm="Remove this resource from the directory?"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit">Remove</button></form></div>{% endif %}
+      </article>
+    {% else %}<div class="empty-state"><div class="empty-icon">▦</div><b>No resources listed</b><p>Resources added by an administrator will appear here.</p></div>{% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

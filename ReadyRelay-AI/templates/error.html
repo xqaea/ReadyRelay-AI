@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}ReadyRelay AI — {{ code }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block content %}
+<section class="panel error-panel"><span class="error-code">{{ code }}</span><h2>{{ title }}</h2><p class="muted">{{ message }}</p><div class="form-actions"><a class="primary" href="{{ url_for('dashboard') if current_user else url_for('login') }}">Back to {{ 'dashboard' if current_user else 'sign in' }} →</a><a class="secondary" href="{{ url_for('incidents') if current_user else url_for('login') }}">Browse reports</a></div></section>
+{% endblock %}

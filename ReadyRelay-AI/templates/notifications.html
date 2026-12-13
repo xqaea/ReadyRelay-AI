@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}ReadyRelay AI — Notifications{% endblock %}
+{% block heading %}Notifications{% endblock %}
+{% block content %}
+<div class="page-intro"><p>Stay up to date on reports and administrator review activity.</p>{% if unread_notification_count %}<form method="post" action="{{ url_for('mark_all_notifications_read') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="secondary small">Mark all as read</button></form>{% endif %}</div>
+<section class="panel notifications-panel"><div class="panel-head"><div><span class="eyebrow">Your updates</span><h3>Recent notifications</h3></div><span class="subtle-tag">{{ unread_notification_count }} unread</span></div>
+  <div class="notification-list">
+  {% for item in notifications %}
+    <article class="notification-item {% if not item.is_read %}unread{% endif %}">
+      <span class="notification-mark">{% if item.is_read %}✓{% else %}•{% endif %}</span>
+      <div class="notification-copy"><b>{{ item.title }}</b><p>{{ item.message }}</p><small><time class="local-time" datetime="{{ item.created_at.isoformat() }}Z">{{ item.created_at.strftime('%b %d, %Y · %H:%M') }} UTC</time></small></div>
+      {% if not item.is_read %}<form method="post" action="{{ url_for('mark_notification_read', notification_id=item.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="text-action" type="submit">{{ 'Open report' if item.incident_id else 'Mark read' }} →</button></form>{% elif item.incident_id %}<a class="text-action" href="{{ url_for('incident_detail', incident_id=item.incident_id) }}">View report →</a>{% endif %}
+    </article>
+  {% else %}<div class="empty-state"><div class="empty-icon">♧</div><b>You're all caught up</b><p>New report activity and status updates will appear here.</p></div>{% endfor %}
+  </div>
+</section>
+{% endblock %}

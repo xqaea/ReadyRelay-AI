@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}ReadyRelay AI — Report an incident{% endblock %}
+{% block heading %}Report an incident{% endblock %}
+{% block content %}
+<div class="page-intro"><p>Share what you observed. Clear details help the community review reports accurately.</p><span class="secure-note">▣ Private account · Human-reviewed</span></div>
+<div class="form-layout">
+  <section class="panel form-panel">
+    <div class="panel-head"><div><span class="eyebrow">AI-assisted intake</span><h3>What happened?</h3><p class="panel-subtitle">Fields marked required help reviewers understand the situation.</p></div><span class="ai-chip">✦ AI TRIAGE</span></div>
+    <form method="post" id="reportForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Incident title <span class="required-mark">Required</span><input name="title" id="title" maxlength="180" minlength="4" placeholder="e.g. Flooding near the public market" value="{{ draft.title if draft else '' }}" required></label>
+      <label>Location <span class="required-mark">Required</span><input name="location" id="location" maxlength="255" minlength="2" placeholder="Barangay, street, or nearby landmark" value="{{ draft.location if draft else '' }}" required><small class="field-hint">Be specific enough for a local reviewer to identify the area. Do not include private home details unless necessary.</small></label>
+      <label>Description <span class="required-mark">Required</span><textarea name="description" id="description" rows="7" minlength="10" maxlength="3000" placeholder="Describe observable facts, when you noticed the issue, and who or what may be affected." required>{{ draft.description if draft else '' }}</textarea><div class="input-meta"><small class="field-hint">Avoid speculation and sensitive personal information.</small><small class="char-count" id="descriptionCount">0 / 3000</small></div></label>
+      <div class="tip"><span>✦</span><p><b>Helpful reports are factual.</b> Include what you saw, where it happened, and any changes you observed. Do not put yourself or others at risk to gather details.</p></div>
+      <button class="primary wide" id="submitBtn" type="submit">Analyze & submit report <span>→</span></button>
+      <p class="form-footnote">AI output is a suggestion only. A human reviewer must verify it before action is taken.</p>
+    </form>
+  </section>
+  <aside class="side-stack">
+    <div class="panel workflow-card"><span class="eyebrow">What happens next</span><h3>From report to review</h3>
+      <ol class="steps-list"><li><span>01</span><div><b>You submit a report</b><p>We save the details you provide.</p></div></li><li><span>02</span><div><b>AI organizes the information</b><p>A suggested category, priority, and checklist are prepared.</p></div></li><li><span>03</span><div><b>A person reviews it</b><p>An administrator checks the report and updates its status.</p></div></li></ol>
+    </div>
+    <div class="warning"><b>Need immediate help?</b><p>ReadyRelay is not an emergency service and does not dispatch responders. Contact your local official emergency service directly when someone may be in immediate danger.</p></div>
+    <div class="panel privacy-card"><span class="privacy-icon">▣</span><div><b>Share only what is necessary</b><p>Do not submit passwords, government ID numbers, financial information, or unrelated personal details.</p></div></div>
+  </aside>
+</div>
+{% endblock %}

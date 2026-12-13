@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}ReadyRelay AI — Dashboard{% endblock %}
+{% block heading %}Community dashboard{% endblock %}
+{% block content %}
+<section class="hero-card">
+  <div class="hero-copy-dashboard">
+    <span class="pill"><span class="pulse-dot"></span> COMMUNITY OVERVIEW</span>
+    <h2>Welcome back, {{ current_user.name.split(' ')[0] }}.</h2>
+    <p>Keep your community informed, surface what needs attention, and coordinate with verified local resources.</p>
+    <div class="hero-meta"><span>↗ {{ week_count }} new reports this week</span><span>◎ {{ my_reports }} of your reports</span></div>
+  </div>
+  <a class="primary" href="{{ url_for('report') }}">＋ Submit a report <span aria-hidden="true">→</span></a>
+</section>
+
+<div class="stats">
+  <a class="stat stat-link" href="{{ url_for('incidents') }}"><span>Total reports</span><strong>{{ total }}</strong><small>Community submissions <span>↗</span></small></a>
+  <a class="stat danger stat-link" href="{{ url_for('incidents', severity='High') }}"><span>High priority</span><strong>{{ high }}</strong><small>Requires prompt review <span>↗</span></small></a>
+  <a class="stat stat-link" href="{{ url_for('incidents', status='Pending Review') }}"><span>Pending review</span><strong>{{ pending }}</strong><small>Awaiting human verification <span>↗</span></small></a>
+  <a class="stat stat-link" href="{{ url_for('resources') }}"><span>Available resources</span><strong>{{ available_resources }}</strong><small>{{ resources }} total listed <span>↗</span></small></a>
+</div>
+
+<div class="dashboard-grid">
+  <section class="panel">
+    <div class="panel-head"><div><span class="eyebrow">Latest activity</span><h3>Recent incidents</h3></div><a href="{{ url_for('incidents') }}">View all reports →</a></div>
+    {% if recent %}
+    <div class="incident-list">
+      {% for item in recent %}
+      <a class="incident-row" href="{{ url_for('incident_detail', incident_id=item.id) }}">
+        <div class="severity s-{{ item.severity|lower }}"></div>
+        <div class="row-main"><b>{{ item.title }}</b><span>{{ item.location }} · {{ item.category }}{% if item.reporter %} · {{ item.reporter.name }}{% endif %}</span></div>
+        <div class="row-side"><span class="badge {{ item.severity|lower }}">{{ item.severity }}</span><small><time class="local-time" datetime="{{ item.created_at.isoformat() }}Z">{{ item.created_at.strftime('%b %d · %H:%M') }} UTC</time></small></div>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}<div class="empty-state"><div class="empty-icon">◉</div><b>No reports yet</b><p>When a community member submits a report, it will appear here.</p><a href="{{ url_for('report') }}" class="secondary">Create the first report</a></div>{% endif %}
+  </section>
+
+  <section class="panel analytics-panel">
+    <div class="panel-head"><div><span class="eyebrow">Community signals</span><h3>Incident categories</h3></div><span class="subtle-tag">All time</span></div>
+    {% if categories %}
+      <div class="bars">
+      {% set max_count = categories|map(attribute='count')|max %}
+      {% for category in categories %}
+        <div class="bar-row"><span>{{ category.name }}</span><div class="bar-track"><i style="width: {{ ((category.count / max_count) * 100) if max_count else 0 }}%"></i></div><b>{{ category.count }}</b></div>
+      {% endfor %}
+      </div>
+      <div class="analytics-footer"><span>{{ categories|length }} active categories</span><span>{{ total }} total reports</span></div>
+    {% else %}<div class="empty-state compact-empty"><div class="empty-icon">⌁</div><b>Insights will appear here</b><p>Category trends become available after the first report.</p></div>{% endif %}
+  </section>
+</div>
+
+<div class="bottom-grid">
+  <section class="panel quick-links-panel">
+    <div class="panel-head"><div><span class="eyebrow">Quick access</span><h3>Your workspace</h3></div></div>
+    <div class="quick-links">
+      <a href="{{ url_for('incidents', mine='1') }}"><span class="quick-icon">◎</span><span><b>My reports</b><small>Track your {{ my_reports }} submissions</small></span><i>→</i></a>
+      <a href="{{ url_for('resources') }}"><span class="quick-icon">▦</span><span><b>Resource directory</b><small>Find available community support</small></span><i>→</i></a>
+      <a href="{{ url_for('settings') }}"><span class="quick-icon">⚙</span><span><b>Account settings</b><small>Update your profile and password</small></span><i>→</i></a>
+    </div>
+  </section>
+  <section class="panel review-summary">
+    <div class="panel-head"><div><span class="eyebrow">Response tracking</span><h3>Community status</h3></div></div>
+    <div class="status-summary-row"><span class="status-key"><i class="key-pending"></i> Pending review</span><b>{{ pending }}</b></div>
+    <div class="status-summary-row"><span class="status-key"><i class="key-reviewed"></i> Reviewed / monitoring</span><b>{{ total - pending - resolved if total >= pending + resolved else 0 }}</b></div>
+    <div class="status-summary-row"><span class="status-key"><i class="key-resolved"></i> Resolved</span><b>{{ resolved }}</b></div>
+    <p class="muted small-note">Status changes are recorded by an administrator after human verification.</p>
+  </section>
+</div>
+
+<section class="ai-note">
+  <div class="ai-icon">✦</div>
+  <div><b>Responsible AI, human-led decisions</b><p>AI can help organize reports, but it cannot verify events, dispatch responders, or replace official emergency services. Treat every AI suggestion as a draft for human review.</p></div>
+  <span class="ai-note-tag">Human verified</span>
+</section>
+{% endblock %}

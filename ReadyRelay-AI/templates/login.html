@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}ReadyRelay AI — Sign in{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="auth-visual">
+    <div class="orb orb1"></div><div class="orb orb2"></div>
+    <div class="hero-copy">
+      <a class="brand large" href="{{ url_for('login') }}"><div class="brand-mark">R</div><div><strong>ReadyRelay</strong><span>AI community coordination</span></div></a>
+      <span class="pill">AI-ASSISTED · HUMAN-LED</span>
+      <h2>Stronger communities start with <em>shared awareness.</em></h2>
+      <p>Bring community reports, local resources, and human review together in one clear coordination workspace.</p>
+      <div class="feature-row"><div><b>01</b><span>Smarter report intake</span></div><div><b>02</b><span>Community visibility</span></div><div><b>03</b><span>Resource coordination</span></div></div>
+      <div class="auth-proof"><span>✦</span> Designed for clarity when it matters.</div>
+    </div>
+  </div>
+  <div class="auth-card-wrap">
+    <form class="auth-card" method="post" autocomplete="on">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+      <span class="eyebrow">Welcome back</span><h1>Sign in</h1>
+      <p class="muted">Access your community coordination workspace.</p>
+      <label>Email address<input name="email" type="email" autocomplete="username" placeholder="you@example.com" maxlength="255" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required></label>
+      <div class="password-help"><a href="{{ url_for('forgot_password') }}">Forgot password?</a></div>
+      <label class="check-label"><input type="checkbox" name="remember" value="1"> <span>Keep me signed in on this device</span></label>
+      <button class="primary wide" type="submit">Sign in to ReadyRelay <span>→</span></button>
+      <div class="auth-divider"><span>NEW TO READYRELAY?</span></div>
+      <p class="center muted">Create a community account <a href="{{ url_for('register') }}">Get started →</a></p>
+      <p class="auth-legal">By signing in, you agree to use ReadyRelay responsibly. It is not an emergency dispatch service.</p>
+    </form>
+  </div>
+</div>
+{% endblock %}

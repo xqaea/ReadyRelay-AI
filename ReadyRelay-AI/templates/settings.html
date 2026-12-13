@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}ReadyRelay AI — Account settings{% endblock %}
+{% block heading %}Account settings{% endblock %}
+{% block content %}
+<div class="page-intro"><p>Manage your profile and keep your sign-in details current.</p><span class="secure-note">▣ Protected account</span></div>
+<div class="settings-layout">
+  <section class="panel form-panel"><div class="settings-profile"><div class="profile-avatar">{{ user.name[:1].upper() }}</div><div><span class="eyebrow">{{ 'Administrator' if is_admin else 'Community member' }}</span><h3>{{ user.name }}</h3><p class="muted">Member since {{ user.created_at.strftime('%B %Y') }}</p></div></div>
+    <div class="panel-head"><div><span class="eyebrow">Personal information</span><h3>Profile details</h3><p class="panel-subtitle">Confirm your current password before saving changes.</p></div></div>
+    <form method="post" class="settings-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Full name<input name="name" value="{{ user.name }}" maxlength="120" autocomplete="name" required></label>
+      <label>Email address<input name="email" type="email" value="{{ user.email }}" maxlength="255" autocomplete="email" required></label>
+      <div class="settings-divider"><span>Password change</span><small>Leave the new password blank to keep your current one.</small></div>
+      <label>Current password<input name="current_password" type="password" autocomplete="current-password" required></label>
+      <label>New password <span class="optional-mark">Optional</span><input name="new_password" type="password" minlength="10" autocomplete="new-password" placeholder="At least 10 characters"></label>
+      <button class="primary" type="submit">Save account changes →</button>
+    </form>
+  </section>
+  <aside class="side-stack"><div class="panel"><span class="eyebrow">Account access</span><h3>{{ 'Administrator' if is_admin else 'Community member' }}</h3><p class="muted">{% if is_admin %}You can review reports, manage shared resources, and export incident data.{% else %}You can submit reports, track your submissions, and browse community resources.{% endif %}</p><div class="mini-metric"><span>Account email</span><b>{{ user.email }}</b></div><div class="mini-metric"><span>Account type</span><b>{{ user.role|title }}</b></div></div>
+  {% if is_admin %}<div class="panel"><span class="eyebrow">Administration</span><h3>Workspace activity</h3><p class="muted">Review recent changes to incident statuses, reports, resources, and accounts.</p><a class="text-action" href="{{ url_for('admin_activity') }}">Open activity log →</a></div>{% endif %}
+  <div class="warning"><b>Keep your account secure</b><p>Never share your password. ReadyRelay administrators should never ask you to send it by email or chat.</p></div></aside>
+</div>
+{% endblock %}

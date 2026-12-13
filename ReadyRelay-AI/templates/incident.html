@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}ReadyRelay AI — Incident #{{ incident.id }}{% endblock %}
+{% block heading %}Incident details{% endblock %}
+{% block content %}
+<div class="detail-toolbar"><a href="{{ url_for('incidents') }}" class="back-link">← Back to incidents</a><div class="detail-toolbar-actions">{% if can_manage_incident(incident) %}<a class="secondary small" href="{{ url_for('edit_incident', incident_id=incident.id) }}">✎ Edit report</a>{% endif %}<span class="record-id">REPORT RR-{{ '%05d'|format(incident.id) }}</span></div></div>
+{% if just_created %}<div class="created-banner"><span>✓</span><div><b>Your report was submitted</b><small>AI suggestions are ready. A community administrator still needs to verify the information.</small></div></div>{% endif %}
+<div class="detail-grid">
+  <section>
+    <div class="panel incident-header">
+      <div class="detail-top">
+        <div><span class="eyebrow">{{ incident.category }} · {{ incident.status }}</span><h2>{{ incident.title }}</h2><p>⌖ {{ incident.location }} <span class="detail-divider">·</span> <time class="local-time" datetime="{{ incident.created_at.isoformat() }}Z">{{ incident.created_at.strftime('%B %d, %Y at %H:%M') }} UTC</time></p></div>
+        <span class="badge {{ incident.severity|lower }} big">{{ incident.severity }} priority</span>
+      </div>
+      <div class="reporter-line"><span class="avatar mini-avatar">{{ incident.reporter.name[:1].upper() if incident.reporter else '?' }}</span><span>Reported by <b>{{ incident.reporter.name if incident.reporter else 'Community member' }}</b></span><span class="dot-separator">·</span><span>{{ 'Updated ' if incident.updated_at else '' }}{% if incident.updated_at %}<time class="local-time" datetime="{{ incident.updated_at.isoformat() }}Z">{{ incident.updated_at.strftime('%b %d, %H:%M') }} UTC</time>{% else %}New report{% endif %}</span></div>
+      <div class="description">{{ incident.description }}</div>
+      <div class="review-bar">
+        <span class="status-pill status-{{ incident.status|lower|replace(' ', '-') }}">{{ '✓ ' if incident.reviewed else '● ' }}{{ incident.status }}</span>
+        {% if is_admin %}
+        <form method="post" action="{{ url_for('review_incident', incident_id=incident.id) }}" class="review-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <label class="sr-only" for="statusSelect">Update status</label><select name="status" id="statusSelect">{% for status in incident_statuses if status != 'Pending Review' %}<option value="{{ status }}" {% if incident.status == status %}selected{% endif %}>{{ status }}</option>{% endfor %}</select>
+          <button class="secondary" type="submit">Update status</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="panel ai-panel">
+      <div class="panel-head"><div><span class="eyebrow">AI-assisted analysis</span><h3>Suggested next steps</h3><p class="panel-subtitle">A starting point for a human reviewer, not an operational instruction.</p></div><span class="ai-chip">✦ {{ 'AI MODEL' if incident.ai_generated else 'LOCAL FALLBACK' }}</span></div>
+      <div class="summary-box"><b>AI summary</b><p>{{ incident.ai_summary }}</p></div>
+      <h4>Suggested coordination checklist</h4>
+      <div class="checklist-real" id="checklist" data-json='{{ incident.ai_checklist|e }}'><p class="muted">Preparing checklist…</p></div>
+      <div class="reason"><b>Classification context</b><p>{{ incident.ai_reason }}</p></div>
+      <div class="ai-disclaimer">AI-generated content can be incomplete or incorrect. Verify all details with reliable local sources before taking action.</div>
+    </div>
+  </section>
+
+  <aside class="side-stack">
+    <div class="panel safety-panel"><span class="eyebrow">Review integrity</span><h3>Human verification</h3><p class="muted">AI does not verify the event, contact authorities, or dispatch assistance. Review the original report and current local information.</p>
+      <div class="mini-metric"><span>Analysis source</span><b>{{ 'AI model' if incident.ai_generated else 'Local fallback' }}</b></div>
+      <div class="mini-metric"><span>Human reviewed</span><b>{{ 'Yes' if incident.reviewed else 'Not yet' }}</b></div>
+      <div class="mini-metric"><span>Submitted by</span><b>{{ incident.reporter.name if incident.reporter else 'Member' }}</b></div>
+    </div>
+    <div class="panel"><div class="panel-head"><div><span class="eyebrow">Possible duplicates</span><h3>Related reports</h3></div></div>
+      {% for duplicate in duplicates %}<a class="related" href="{{ url_for('incident_detail', incident_id=duplicate.id) }}"><b>#{{ duplicate.id }} {{ duplicate.title }}</b><span>{{ duplicate.location }} · {{ duplicate.category }} · {{ duplicate.severity }}</span></a>
+      {% else %}<div class="empty-inline"><span>⌁</span><p>No close text matches found. This does not guarantee the report is unique.</p></div>{% endfor %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}ReadyRelay AI — Incidents{% endblock %}
+{% block heading %}Incident intelligence{% endblock %}
+{% block content %}
+<div class="page-intro"><p>Search and track community reports in one place.</p><div class="intro-actions">{% if is_admin %}<a class="secondary small" href="{{ url_for('export_incidents') }}">↓ Export CSV</a>{% endif %}<a class="primary small" href="{{ url_for('report') }}">＋ New report</a></div></div>
+<section class="panel">
+  <div class="panel-head"><div><span class="eyebrow">Review queue</span><h3>{{ 'My reports' if mine else 'All incidents' }}</h3><p class="panel-subtitle">{{ pagination.total }} {{ 'report' if pagination.total == 1 else 'reports' }} found</p></div>
+    <a class="text-action" href="{{ url_for('incidents', mine='1' if not mine else None) }}">{{ 'View all reports' if mine else 'Show my reports' }} →</a></div>
+  <form class="filters filters-pro" method="get">
+    <input type="hidden" name="mine" value="{{ '1' if mine else '' }}">
+    <label class="search-filter"><span>Search</span><input name="q" value="{{ filters.q }}" placeholder="Title, location, description, reporter…"></label>
+    <label><span>Priority</span><select name="severity"><option value="">All priorities</option>{% for option in ['High','Medium','Low'] %}<option value="{{ option }}" {% if filters.severity == option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></label>
+    <label><span>Category</span><select name="category"><option value="">All categories</option>{% for option in incident_categories %}<option value="{{ option }}" {% if filters.category == option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></label>
+    <label><span>Status</span><select name="status"><option value="">All statuses</option>{% for option in incident_statuses %}<option value="{{ option }}" {% if filters.status == option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></label>
+    <div class="filter-buttons"><button class="secondary" type="submit">Apply filters</button><a class="clear-filters" href="{{ url_for('incidents', mine='1' if mine else None) }}">Clear</a></div>
+  </form>
+  <div class="table-wrap">
+    <table class="incidents-table">
+      <thead><tr><th>Incident</th><th>Category</th><th>Priority</th><th>Status</th><th>Reported</th><th></th></tr></thead>
+      <tbody>
+      {% for item in incidents %}
+      <tr class="click-row" data-href="{{ url_for('incident_detail', incident_id=item.id) }}">
+        <td><b>{{ item.title }}</b><span>{{ item.location }}{% if item.reporter %} · {{ item.reporter.name }}{% endif %}</span></td>
+        <td>{{ item.category }}</td>
+        <td><span class="badge {{ item.severity|lower }}">{{ item.severity }}</span></td>
+        <td><span class="status-pill status-{{ item.status|lower|replace(' ', '-') }}">{{ item.status }}</span></td>
+        <td><time class="local-time" datetime="{{ item.created_at.isoformat() }}Z">{{ item.created_at.strftime('%b %d, %Y %H:%M') }} UTC</time></td>
+        <td><a class="row-open" href="{{ url_for('incident_detail', incident_id=item.id) }}" aria-label="Open {{ item.title }}">↗</a></td>
+      </tr>
+      {% else %}<tr><td colspan="6"><div class="empty-state table-empty"><div class="empty-icon">◉</div><b>No matching incidents</b><p>Try changing the filters or submit a new report.</p><a class="secondary" href="{{ url_for('report') }}">Create a report</a></div></td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if pagination.pages > 1 %}
+  <div class="pagination"><span>Page {{ pagination.page }} of {{ pagination.pages }}</span><div>
+    {% if pagination.has_prev %}<a href="{{ url_for('incidents', page=pagination.prev_num, **filters) }}">← Previous</a>{% endif %}
+    {% if pagination.has_next %}<a href="{{ url_for('incidents', page=pagination.next_num, **filters) }}">Next →</a>{% endif %}
+  </div></div>
+  {% endif %}
+</section>
+{% endblock %}

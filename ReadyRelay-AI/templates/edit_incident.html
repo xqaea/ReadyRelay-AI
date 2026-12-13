@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}ReadyRelay AI — Edit report{% endblock %}
+{% block heading %}Edit incident report{% endblock %}
+{% block content %}
+<div class="detail-toolbar"><a href="{{ url_for('incident_detail', incident_id=incident.id) }}" class="back-link">← Back to report</a><span class="record-id">REPORT RR-{{ '%05d'|format(incident.id) }}</span></div>
+<div class="form-layout edit-layout">
+  <section class="panel form-panel"><div class="panel-head"><div><span class="eyebrow">Correct the details</span><h3>Update your report</h3><p class="panel-subtitle">Saving changes will rerun triage and return the report to pending review.</p></div></div>
+    <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Incident title<input name="title" value="{{ incident.title }}" maxlength="180" minlength="4" required></label>
+      <label>Location<input name="location" value="{{ incident.location }}" maxlength="255" minlength="2" required></label>
+      <label>Description<textarea name="description" rows="7" minlength="10" maxlength="3000" required>{{ incident.description }}</textarea></label>
+      <div class="tip"><span>✦</span><p>Changes are saved as a new review state. Previous AI suggestions are replaced with an updated analysis.</p></div>
+      <div class="form-actions"><a class="secondary" href="{{ url_for('incident_detail', incident_id=incident.id) }}">Cancel</a><button class="primary" type="submit">Save changes →</button></div>
+    </form>
+  </section>
+  <aside class="panel"><span class="eyebrow">Current status</span><h3>{{ incident.status }}</h3><p class="muted">Your report is visible in the community incident list. Only you and administrators can edit its details.</p></aside>
+</div>
+{% endblock %}

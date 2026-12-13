@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}ReadyRelay AI — Edit resource{% endblock %}
+{% block heading %}Edit community resource{% endblock %}
+{% block content %}
+<div class="detail-toolbar"><a href="{{ url_for('resources') }}" class="back-link">← Back to directory</a></div>
+<section class="panel form-panel narrow-panel"><div class="panel-head"><div><span class="eyebrow">Directory management</span><h3>Update resource</h3></div></div>
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>Name<input name="name" value="{{ resource.name }}" maxlength="160" required></label>
+  <label>Type<select name="resource_type">{% for option in resource_types %}<option {% if resource.resource_type == option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></label>
+  <label>Location<input name="location" value="{{ resource.location }}" maxlength="255" required></label>
+  <label>Contact details<input name="contact" value="{{ resource.contact }}" maxlength="255"></label>
+  <label>Availability<select name="availability">{% for option in availability_options %}<option {% if resource.availability == option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></label>
+  <div class="form-actions"><a class="secondary" href="{{ url_for('resources') }}">Cancel</a><button class="primary" type="submit">Save resource →</button></div>
+</form></section>
+{% endblock %}

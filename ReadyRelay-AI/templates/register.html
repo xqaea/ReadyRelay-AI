@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}ReadyRelay AI — Create account{% endblock %}
+{% block content %}
+<div class="auth-page single">
+  <form class="auth-card compact" method="post" autocomplete="on">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <a class="brand large" href="{{ url_for('login') }}"><div class="brand-mark">R</div><div><strong>ReadyRelay</strong><span>AI community coordination</span></div></a>
+    <span class="eyebrow">Join your community</span><h1>Create your account</h1>
+    <p class="muted">Use a personal account to submit reports and keep track of community updates.</p>
+    <label>Full name<input name="name" placeholder="Juan Dela Cruz" maxlength="120" autocomplete="name" required></label>
+    <label>Email address<input name="email" type="email" placeholder="you@example.com" maxlength="255" autocomplete="email" required></label>
+    <label>Password<input name="password" type="password" placeholder="At least 10 characters" minlength="10" autocomplete="new-password" required></label>
+    <p class="field-hint">Use at least 10 characters. Avoid reusing a password from another account.</p>
+    <button class="primary wide" type="submit">Create account <span>→</span></button>
+    <p class="center muted">Already have an account? <a href="{{ url_for('login') }}">Sign in</a></p>
+    <p class="auth-legal">New accounts receive community-member access. Administrative access is granted separately by an administrator.</p>
+  </form>
+</div>
+{% endblock %}

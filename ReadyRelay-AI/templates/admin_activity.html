@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}ReadyRelay AI — Admin activity{% endblock %}
+{% block heading %}Administrator activity{% endblock %}
+{% block content %}
+<div class="page-intro"><p>A recent record of important changes made in the workspace.</p><span class="secure-note">Administrator-only audit log</span></div>
+<section class="panel"><div class="panel-head"><div><span class="eyebrow">Accountability</span><h3>Recent activity</h3><p class="panel-subtitle">Showing the latest {{ events|length }} recorded events.</p></div></div>
+  <div class="audit-list">
+  {% for event in events %}
+    <article class="audit-row"><span class="audit-icon">{% if 'incident' in event.action %}◉{% elif 'resource' in event.action %}▦{% else %}◎{% endif %}</span><div class="audit-copy"><b>{{ event.summary }}</b><span>{{ event.actor.name if event.actor else 'System' }} · {{ event.action|replace('.', ' ')|title }}</span></div><time class="local-time" datetime="{{ event.created_at.isoformat() }}Z">{{ event.created_at.strftime('%b %d, %Y · %H:%M') }} UTC</time></article>
+  {% else %}<div class="empty-state"><div class="empty-icon">◷</div><b>No activity recorded yet</b><p>Important administrator and report changes will appear here.</p></div>{% endfor %}
+  </div>
+</section>
+{% endblock %}
