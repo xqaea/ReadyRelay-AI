@@ -1,12 +1,9 @@
-const CACHE_NAME = "readyrelay-shell-v5";
+const CACHE_NAME = "readyrelay-shell-v6";
 const SHELL_ASSETS = [
   "/static/css/style.css",
   "/static/js/app.js",
-  "/static/img/icon.svg",
-  "/static/img/icon-192.png",
-  "/static/img/icon-512.png",
-  "/static/img/apple-touch-icon.png",
-  "/static/manifest.webmanifest",
+  "/static/js/outbox.js",
+  "/static/css/relay.css",
   "/static/offline.html"
 ];
 
@@ -50,3 +47,4 @@ self.addEventListener("fetch", (event) => {
     }));
   }
 });
+

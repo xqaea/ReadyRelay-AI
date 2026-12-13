@@ -14,6 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='inbox1') }}">
+<link rel="stylesheet" href="/static/css/relay.css">
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to content</a>
@@ -30,6 +31,7 @@
       <a href="{{ url_for('report') }}" class="{% if request.endpoint in ['report', 'edit_incident'] %}active{% endif %}"><span class="nav-symbol">＋</span> Report incident</a>
       <a href="{{ url_for('incidents') }}" class="{% if request.endpoint in ['incidents','incident_detail'] %}active{% endif %}"><span class="nav-symbol">◉</span> Incidents</a>
       <a href="{{ url_for('resources') }}" class="{% if request.endpoint in ['resources', 'edit_resource'] %}active{% endif %}"><span class="nav-symbol">▦</span> Resources</a>
+      <a href="{{ url_for('exchange') }}" class="{{ 'active' if request.endpoint=='exchange' }}"><span class="nav-symbol">⇄</span> Help Exchange</a>
       <a href="{{ url_for('notifications') }}" aria-label="Notifications" {% if request.endpoint == 'notifications' %}class="active" aria-current="page"{% endif %}><span class="nav-symbol" aria-hidden="true">✉</span> Notifications{% if unread_notification_count %} ({{ unread_notification_count }}){% endif %}</a>
       {% if is_admin %}<a href="{{ url_for('admin_activity') }}" class="{% if request.endpoint == 'admin_activity' %}active{% endif %}"><span class="nav-symbol">◷</span> Activity log</a>{% endif %}
     </nav>
@@ -77,6 +79,7 @@
       {% endif %}
     {% endwith %}
 
+    {% if current_user %}<div id="rr-queue" role="status" data-owner="{{ device_owner }}" hidden></div>{% endif %}
     {% block content %}{% endblock %}
   </main>
 </div>
@@ -90,5 +93,6 @@
 </nav>
 {% endif %}
 <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+<script defer src="/static/js/outbox.js"></script>
 </body>
 </html>

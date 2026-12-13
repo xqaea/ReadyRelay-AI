@@ -1,6 +1,7 @@
 (() => {
   if (!window.L) return;
   const root = document.querySelector('.rr-map');
+  if (!root) return;
   const el = id => document.getElementById('rr-' + id);
   const info = el('info');
   const count = el('count');
@@ -9,8 +10,10 @@
     maxBounds: [[-85.05, -180], [85.05, 180]], maxBoundsViscosity: 1
   });
   const world = () => map.fitBounds([[-70,-180],[78,180]]);
-  world();
-  el('world').onclick = world;
+  if (el('world')) {
+    world();
+    el('world').onclick = world;
+  }
   info.textContent = '';
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     noWrap: true, maxZoom: 18,
@@ -20,6 +23,15 @@
   }).addTo(map);
   new ResizeObserver(() => map.invalidateSize()).observe(el('canvas'));
 
+  if (el('preview')) {
+    const [lat, lng, severity] = JSON.parse(el('preview').textContent);
+    const recenter = () => map.setView([lat, lng], 14);
+    recenter();
+    el('recenter').onclick = recenter;
+    L.circle([lat, lng], {radius:800, color:'#345ad3', weight:1, fillOpacity:0.09}).addTo(map);
+    marker([lat, lng], severity + ' priority · approximate pin', severity).addTo(map);
+    return;
+  }
   const rounded = n => Number(n.toFixed(2));
   el('locate').onclick = () => {
     const failed = () => info.textContent = 'Location unavailable. Use HTTPS or localhost, allow access, or zoom manually.';

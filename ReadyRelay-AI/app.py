@@ -159,6 +159,7 @@ def inject_globals():
         session["csrf_token"] = token
     return {
         "current_user": current_user(),
+        "device_owner": device_owner(current_user()),
         "is_admin": is_admin(),
         "can_manage_incident": can_manage_incident,
         "unread_notification_count": Notification.query.filter_by(user_id=current_user().id, is_read=False).count() if current_user() else 0,
@@ -482,23 +483,162 @@ Do not claim that anyone was contacted or that the report is verified. Do not pr
         return fallback
 
 
-def similar_incidents(title, description, exclude_id=None):
-    tokens = set(re.findall(r"[a-zA-Z0-9]{4,}", f"{title} {description}".lower()))
-    if not tokens:
-        return []
-    query = Incident.query.order_by(Incident.created_at.desc())
-    if exclude_id:
-        query = query.filter(Incident.id != exclude_id)
+def incident_cluster(anchor):
+    """Local TF-IDF neighbourhood, anchored on the selected report, never auto-merged."""
+    from collections import Counter
+    from math import cos, log, radians, sin, sqrt, asin
+
+    def terms(item):
+        summary = item.ai_summary if item.ai_generated else ""
+        words = re.findall(r"\w+", f"{item.title} {item.description} {summary}".casefold())
+        aliases = {"sunog": "fire", "baha": "flood", "usok": "smoke", "tubig": "water"}
+        skip = set("ang mga may dito doon the and with this that near report incident sa ng".split())
+        return {aliases.get(w, w) for w in words if len(w) > 2 and w not in skip}
+
+    def area(item):
+        return " ".join(re.findall(r"\w+", item.location.casefold()))
+
+    window = timedelta(hours=24)
+    candidates = Incident.query.filter(
+        Incident.category == anchor.category, Incident.id != anchor.id,
+        Incident.created_at.between(anchor.created_at-window, anchor.created_at+window)
+    ).all()
+    documents = {i.id: terms(i) for i in [anchor, *candidates]}
+    df = Counter(w for words in documents.values() for w in words)
+    weights = {w: (1 + log((len(documents)+1)/(n+1)))**2 for w, n in df.items()}
+
+    def norm(words):
+        return sqrt(sum(weights[w] for w in words)) or 1
+
+    base = documents[anchor.id]
     matches = []
-    for item in query.limit(150).all():
-        other = set(re.findall(r"[a-zA-Z0-9]{4,}", f"{item.title} {item.description}".lower()))
-        if not other:
+    for other in candidates:
+        distance = None
+        if None not in (anchor.latitude, anchor.longitude, other.latitude, other.longitude):
+            a, b = radians(anchor.latitude), radians(other.latitude)
+            dl = radians(other.longitude-anchor.longitude)
+            distance = 12742 * asin(sqrt(min(1, sin((a-b)/2)**2 + cos(a)*cos(b)*sin(dl/2)**2)))
+            if distance > 3:
+                continue
+        elif not area(anchor) or area(anchor) != area(other) or area(anchor) in {"unknown", "n a", "none"}:
             continue
-        score = len(tokens & other) / max(1, len(tokens | other))
-        if score >= 0.25:
-            matches.append((score, item))
-    matches.sort(key=lambda pair: pair[0], reverse=True)
-    return [item for _, item in matches[:3]]
+        words = documents[other.id]
+        similarity = sum(weights[w] for w in base & words) / (norm(base)*norm(words))
+        hours = abs((anchor.created_at-other.created_at).total_seconds()) / 3600
+        if similarity < 0.12 or (similarity < 0.32 and (hours > 6 or (distance or 0) > 1.6)):
+            continue
+        matches.append(dict(item=other, distance=distance, hours=hours, score=similarity))
+    return sorted(matches, key=lambda m: (-m["score"], m["hours"]))
+
+
+class ReportReceipt(db.Model):
+    key = db.Column(db.String(96), primary_key=True)
+    incident_id = db.Column(db.Integer, db.ForeignKey("incident.id"), nullable=False)
+
+
+def device_owner(user):
+    if not user:
+        return ""
+    return hashlib.sha256(f"{user.id}:{user.created_at.isoformat()}".encode()).hexdigest()[:32]
+
+
+@app.get("/report/session")
+@login_required
+def report_session():
+    response = jsonify(owner=device_owner(current_user()), token=session.get("csrf_token"))
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+HELP_TYPES = ("Water", "Food", "Clothing", "Hygiene kits", "School supplies", "Other supplies")
+
+
+class HelpPost(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
+    kind = db.Column(db.String(10), nullable=False)
+    category = db.Column(db.String(40), nullable=False)
+    area = db.Column(db.String(100), nullable=False)
+    notes = db.Column(db.String(300), nullable=False)
+    state = db.Column(db.String(20), default="Pending", nullable=False)
+    partner = db.Column(db.Integer)
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+    owner = db.relationship("User")
+
+
+@app.route("/exchange", methods=["GET", "POST"])
+@login_required
+def exchange():
+    uid = current_user().id
+    if request.method == "POST":
+        if too_many_attempts("help", 30, 60):
+            abort(429)
+        kind, category, area, notes = (request.form.get(k, "").strip() for k in ("kind", "category", "area", "notes"))
+        if (kind not in ("Need", "Offer") or category not in HELP_TYPES or
+                not 2 <= len(area) <= 100 or not 3 <= len(notes) <= 300):
+            abort(400, description="Check the help type, area and supply details.")
+        record_attempt("help")
+        db.session.add(HelpPost(user_id=uid, kind=kind, category=category, area=area, notes=notes))
+        db.session.commit()
+        flash("Sent to the coordinator for review.", "success")
+        return redirect(url_for("exchange"))
+    query = HelpPost.query
+    if not is_admin():
+        query = query.filter_by(user_id=uid)
+    posts = query.order_by(HelpPost.created_at.desc()).all()
+    suggestions = {}
+    if is_admin():
+        for need in posts:
+            if need.kind == "Need" and need.state == "Pending":
+                suggestions[need.id] = [o for o in posts if compatible(need, o)]
+    return render_template("exchange.html", posts=posts, suggestions=suggestions, types=HELP_TYPES)
+
+
+def compatible(need, offer):
+    return (need.kind == "Need" and offer.kind == "Offer" and need.user_id != offer.user_id
+            and need.state == offer.state == "Pending" and need.category == offer.category
+            and " ".join(need.area.casefold().split()) == " ".join(offer.area.casefold().split()))
+
+
+@app.post("/exchange/<int:post_id>/match")
+@admin_required
+def approve_match(post_id):
+    need = db.session.get(HelpPost, post_id)
+    offer = db.session.get(HelpPost, request.form.get("offer", 0, type=int))
+    if not need or not offer or not compatible(need, offer):
+        abort(400, description="These posts can no longer be paired.")
+    for post, other in ((need, offer), (offer, need)):
+        changed = HelpPost.query.filter_by(id=post.id, state="Pending").update(
+            dict(state="Matched", partner=other.id), synchronize_session=False)
+        if not changed:
+            db.session.rollback()
+            abort(409)
+        notify_user(post.user_id, "Supply match approved", f"Help post #{post.id} was matched. Await coordinator guidance.")
+    log_audit("exchange.matched", "help", need.id, f"Paired with offer #{offer.id}.")
+    db.session.commit()
+    return redirect(url_for("exchange"))
+
+
+@app.post("/exchange/<int:post_id>/close")
+@login_required
+def close_help(post_id):
+    post = db.session.get(HelpPost, post_id)
+    if not post or (not is_admin() and post.user_id != current_user().id):
+        abort(404)
+    if post.state != "Closed":
+        done = is_admin() and post.partner and request.form.get("fulfilled") == "yes"
+        changed = HelpPost.query.filter_by(id=post.id, state=post.state).update(
+            dict(state="Closed", partner=None), synchronize_session=False)
+        if not changed:
+            abort(409)
+        if post.partner:
+            other = db.session.get(HelpPost, post.partner)
+            other.state = "Closed" if done else "Pending"
+            other.partner = None
+            notify_user(other.user_id, "Supply match updated", f"Help post #{other.id} is now {other.state}.")
+        notify_user(post.user_id, "Help post closed", f"Help post #{post.id} is closed.")
+        db.session.commit()
+    return redirect(url_for("exchange"))
 
 
 def can_manage_incident(incident):
@@ -734,7 +874,6 @@ def settings():
             user.email = email
             if new_password:
                 user.password_hash = generate_password_hash(new_password)
-            db.session.flush()
             log_audit("account.updated", "user", user.id, "Updated account profile or password.")
             db.session.commit()
             flash("Your account settings have been updated.", "success")
@@ -777,6 +916,14 @@ def dashboard():
 @login_required
 def report():
     if request.method == "POST":
+        key = request.form.get("submission_key", "")
+        if key:
+            if not re.fullmatch(r"[a-f0-9]{32}", key) or request.form.get("owner") != device_owner(current_user()):
+                abort(400, description="Sign in to the original account to send this draft.")
+            key = device_owner(current_user()) + ":" + key
+            receipt = db.session.get(ReportReceipt, key)
+            if receipt:
+                return jsonify(url=url_for("incident_detail", incident_id=receipt.incident_id))
         if too_many_attempts("report", 20, 60):
             flash("You have submitted several reports recently. Please try again later.", "error")
             return render_template("report.html", draft={"title": request.form.get("title", ""), "description": request.form.get("description", ""), "location": request.form.get("location", "")}), 429
@@ -788,19 +935,23 @@ def report():
             flash("Please check the title, location, and description lengths before submitting.", "error")
             return render_template("report.html", draft={"title": title, "description": description, "location": location})
         record_attempt("report")
-        dupes = similar_incidents(title, description)
         incident = Incident(reporter_id=current_user().id)
         update_pin(incident)
         apply_triage(incident, title, description, location)
         db.session.add(incident)
-        db.session.commit()
+        db.session.flush()
+        if key:
+            db.session.add(ReportReceipt(key=key, incident_id=incident.id))
         admins = User.query.filter_by(role="admin").all()
         for administrator in admins:
             notify_user(administrator.id, "New incident report", f"{current_user().name} submitted a report that needs review.", incident.id)
         log_audit("incident.created", "incident", incident.id, "A new incident report was submitted.")
         db.session.commit()
+        if key:
+            session["just_submitted"] = incident.id
+            return jsonify(url=url_for("incident_detail", incident_id=incident.id))
         flash("Incident report submitted. AI triage is a suggestion and still needs human verification.", "success")
-        return render_template("incident.html", incident=incident, duplicates=dupes, just_created=True)
+        return render_template("incident.html", incident=incident, cluster=incident_cluster(incident), just_created=True)
     return render_template("report.html")
 
 
@@ -872,8 +1023,7 @@ def incident_detail(incident_id):
     incident = db.session.get(Incident, incident_id)
     if not incident:
         abort(404)
-    duplicates = similar_incidents(incident.title, incident.description, exclude_id=incident.id)
-    return render_template("incident.html", incident=incident, duplicates=duplicates, just_created=False)
+    return render_template("incident.html", incident=incident, cluster=incident_cluster(incident), just_created=session.pop("just_submitted", None) == incident.id)
 
 
 @app.post("/incident/<int:incident_id>/review")
@@ -915,7 +1065,6 @@ def resources():
         else:
             resource = Resource(name=name, resource_type=resource_type, location=location, contact=contact, availability=availability)
             db.session.add(resource)
-            db.session.flush()
             log_audit("resource.created", "resource", resource.id, "A community resource was added to the directory.")
             db.session.commit()
             flash("Resource added to the community directory.", "success")

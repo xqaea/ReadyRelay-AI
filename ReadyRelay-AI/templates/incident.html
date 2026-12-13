@@ -3,7 +3,11 @@
 {% block heading %}Incident details{% endblock %}
 {% block content %}
 <div class="detail-toolbar"><a href="{{ url_for('incidents') }}" class="back-link">← Back to incidents</a><div class="detail-toolbar-actions">{% if can_manage_incident(incident) %}<a class="secondary small" href="{{ url_for('edit_incident', incident_id=incident.id) }}">✎ Edit report</a>{% endif %}<span class="record-id">REPORT RR-{{ '%05d'|format(incident.id) }}</span></div></div>
-{% if just_created %}<div class="created-banner"><span>✓</span><div><b>Your report was submitted</b><small>AI suggestions are ready. A community administrator still needs to verify the information.</small></div></div>{% endif %}
+{% if just_created %}<div class="created-banner"><span>✓</span><div><b>Your report was submitted</b><small>Suggested next steps are ready. A community administrator still needs to verify the information.</small></div></div>{% endif %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/map.css', v='close1') }}">
+<script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+<script defer src="{{ url_for('static', filename='js/map.js', v='close1') }}"></script>
 <div class="detail-grid">
   <section>
     <div class="panel incident-header">
@@ -25,6 +29,38 @@
       </div>
     </div>
 
+    <div class="panel relay-pair incident-context">
+      <section>
+        <span class="eyebrow">Approximate location</span><h3>{{ incident.location }}</h3>
+        {% if incident.latitude is not none and incident.longitude is not none %}
+        <div class="rr-map" data-preview="true">
+          <script type="application/json" id="rr-preview">{{ [incident.latitude,incident.longitude,incident.severity]|tojson }}</script>
+          <div id="rr-canvas" aria-label="Approximate incident area"></div>
+          <p id="rr-info">Map unavailable. Check your connection.</p><p id="rr-tiles"></p>
+          <button type="button" class="secondary small" id="rr-recenter">Recenter pin</button>
+          <span class="relay-note">Rounded to 0.01° · Area only</span>
+        </div>
+        {% else %}
+        <p class="relay-note">No map pin was saved for this report.</p>
+        {% if can_manage_incident(incident) %}<a class="secondary small" href="{{ url_for('edit_incident',incident_id=incident.id) }}#rr-canvas">Edit report to add a pin →</a>{% endif %}
+        {% endif %}
+      </section>
+      <section>
+        <span class="eyebrow">Incident clustering · For review</span>
+        <h3>{{ cluster|length }} possible match{{ '' if cluster|length == 1 else 'es' }}</h3>
+        <p class="relay-note">Similar wording, same category, within 24 hours of submission and 3 km of this pin. Without both pins, area names must match. AI summaries are included when available.</p>
+        <div class="relay-list">
+        {% for match in cluster %}
+          {% set other = match.item %}
+          <a class="related" href="{{ url_for('incident_detail', incident_id=other.id) }}">
+            <b>#{{ other.id }} · {{ other.title }}</b>
+            <span>{{ other.location }} · {{ other.status }} · {{ '%.1f km'|format(match.distance) if match.distance is not none else 'Same area name' }} · {{ (match.hours*60)|round|int }} min apart</span>
+          </a>
+        {% else %}<p class="relay-note">No close matches yet. Check new reports as they arrive.</p>{% endfor %}
+        </div>
+        {% if cluster %}<p class="relay-note">Review each report before linking events. Reports remain separate.</p>{% endif %}
+      </section>
+    </div>
     <div class="panel ai-panel">
       <div class="panel-head"><div><span class="eyebrow">AI-assisted analysis</span><h3>Suggested next steps</h3><p class="panel-subtitle">A starting point for a human reviewer, not an operational instruction.</p></div><span class="ai-chip">✦ {{ 'AI MODEL' if incident.ai_generated else 'LOCAL FALLBACK' }}</span></div>
       <div class="summary-box"><b>AI summary</b><p>{{ incident.ai_summary }}</p></div>
@@ -40,10 +76,6 @@
       <div class="mini-metric"><span>Analysis source</span><b>{{ 'AI model' if incident.ai_generated else 'Local fallback' }}</b></div>
       <div class="mini-metric"><span>Human reviewed</span><b>{{ 'Yes' if incident.reviewed else 'Not yet' }}</b></div>
       <div class="mini-metric"><span>Submitted by</span><b>{{ incident.reporter.name if incident.reporter else 'Member' }}</b></div>
-    </div>
-    <div class="panel"><div class="panel-head"><div><span class="eyebrow">Possible duplicates</span><h3>Related reports</h3></div></div>
-      {% for duplicate in duplicates %}<a class="related" href="{{ url_for('incident_detail', incident_id=duplicate.id) }}"><b>#{{ duplicate.id }} {{ duplicate.title }}</b><span>{{ duplicate.location }} · {{ duplicate.category }} · {{ duplicate.severity }}</span></a>
-      {% else %}<div class="empty-inline"><span>⌁</span><p>No close text matches found. This does not guarantee the report is unique.</p></div>{% endfor %}
     </div>
   </aside>
 </div>

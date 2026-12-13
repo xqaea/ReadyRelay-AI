@@ -2,7 +2,7 @@
 {% block title %}ReadyRelay AI — Resources{% endblock %}
 {% block heading %}Community resources{% endblock %}
 {% block content %}
-<div class="page-intro"><p>A shared directory of local support, facilities, and community capacity.</p>{% if is_admin %}<span class="secure-note">Administrator-managed directory</span>{% endif %}</div>
+<div class="page-intro"><a class="secondary" href="{{ url_for('exchange') }}">Help Exchange →</a><p>A shared directory of local support, facilities, and community capacity.</p>{% if is_admin %}<span class="secure-note">Administrator-managed directory</span>{% endif %}</div>
 <div class="resource-page-grid">
   {% if is_admin %}
   <section class="panel form-panel">

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}ReadyRelay · Community Help Exchange{% endblock %}
+{% block heading %}Community Help Exchange{% endblock %}
+{% block content %}
+<div class="page-intro"><p>Share supply needs and offers privately with coordinators. For urgent danger, contact local emergency services.</p></div>
+<div class="relay-pair">
+<section class="panel form-panel">
+  <span class="eyebrow">Community supplies</span><h3>Request or offer help</h3>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>How can we help?<select name="kind"><option value="Need">I need help</option><option value="Offer">I can help</option></select></label>
+    <label>Supply type<select name="category">{% for kind in types %}<option>{{ kind }}</option>{% endfor %}</select></label>
+    <label>General area<input name="area" required minlength="2" maxlength="100" placeholder="Barangay and city"></label>
+    <label>Items and quantity<textarea name="notes" required minlength="3" maxlength="300" placeholder="e.g. 10 bottles of drinking water"></textarea></label>
+    <p class="relay-note">Leave out names, home addresses and contact details. Only you and administrators can see your post. Coordinate through an official community channel.</p>
+    <button class="primary wide" type="submit">Send for review →</button>
+  </form>
+</section>
+<section class="panel">
+  <span class="eyebrow">{{ 'Coordinator review' if is_admin else 'Your activity' }}</span>
+  <h3>{{ 'Requests and offers' if is_admin else 'My posts' }}</h3>
+  {% for post in posts %}
+  <article class="relay-entry">
+    <div class="relay-row"><b>#{{ post.id }} · {{ post.kind }} · {{ post.category }}</b><span class="subtle-tag">{{ post.state }}</span></div>
+    <p>{{ post.area }} · {{ post.notes }}</p>
+    <p class="relay-note">{{ post.created_at.strftime('%b %d, %Y · %H:%M UTC') }}{% if is_admin %} · {{ post.owner.name }} (member #{{ post.user_id }}){% if post.partner %} · Paired with #{{ post.partner }}{% endif %}{% endif %}</p>
+    {% if post.state == 'Matched' %}<p>Coordinator approved a match. Confirm availability through your community coordinator before relying on it.</p>{% endif %}
+    {% for offer in suggestions.get(post.id, []) %}
+    <form class="relay-match" method="post" action="{{ url_for('approve_match', post_id=post.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="offer" value="{{ offer.id }}">
+      <p>Same area and type · Offer #{{ offer.id }} — {{ offer.notes }}</p>
+      <button type="submit" class="primary small">Approve match</button>
+    </form>
+    {% endfor %}
+    {% if post.state != 'Closed' %}
+    <form method="post" action="{{ url_for('close_help', post_id=post.id) }}" data-confirm="Close this post? Closing one side of a match returns the other post to review.">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="secondary small" type="submit">Close post</button>
+      {% if is_admin and post.partner %}<button type="submit" name="fulfilled" value="yes" class="secondary small">Fulfilled · close both</button>{% endif %}
+    </form>
+    {% endif %}
+  </article>
+  {% else %}<p class="relay-note">No posts yet. New requests and offers will appear here.</p>{% endfor %}
+</section>
+</div>
+{% endblock %}

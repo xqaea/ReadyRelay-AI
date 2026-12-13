@@ -1,1 +1,19 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071018"><title>ReadyRelay — Offline</title><link rel="stylesheet" href="/static/css/style.css"></head><body><main class="main full"><section class="panel error-panel"><span class="error-code">OFFLINE</span><h2>You're temporarily disconnected</h2><p class="muted">ReadyRelay needs an active connection to load reports and save changes. Reconnect and refresh to continue.</p><div class="form-actions"><button class="primary" onclick="window.location.reload()">Try again ↻</button></div></section></main></body></html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offline report · ReadyRelay</title>
+<link rel="stylesheet" href="/static/css/style.css"><link rel="stylesheet" href="/static/css/relay.css">
+</head>
+<body><main style="max-width:680px;margin:auto;padding:24px">
+<section class="panel form-panel">
+<span class="eyebrow">ReadyRelay · Offline reporting</span><h1>Save a report</h1>
+<p class="relay-note">Saved only on this device until you reconnect with ReadyRelay open and the original account signed in. This does not contact emergency services. For immediate danger, contact local emergency services directly.</p>
+<div id="rr-queue" role="status" data-offline="yes">Open ReadyRelay online first to enable offline reporting.</div>
+<form id="reportForm" hidden>
+<label>Incident title<input name="title" minlength="4" maxlength="180" required></label>
+<label>General location<input name="location" minlength="2" maxlength="255" required></label>
+<label>Description<textarea name="description" minlength="10" maxlength="3000" rows="6" required></textarea></label>
+<p class="relay-note">For personal devices only. Avoid private details. Drafts are stored in this browser without encryption.</p>
+<button id="submitBtn" class="primary wide" type="submit">Save for sync</button>
+</form>
+<p><a href="/report" class="secondary">Return to ReadyRelay →</a></p></section></main>
+<script src="/static/js/outbox.js"></script></body></html>
