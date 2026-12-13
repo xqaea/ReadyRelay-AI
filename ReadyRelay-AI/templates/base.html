@@ -53,7 +53,7 @@
       <div><span class="eyebrow">Community intelligence</span><h1>{% block heading %}ReadyRelay AI{% endblock %}</h1></div>
       <div class="top-actions">
         <a class="notification-button" href="{{ url_for('notifications') }}" aria-label="Notifications">♧{% if unread_notification_count %}<span>{{ unread_notification_count if unread_notification_count < 100 else '99+' }}</span>{% endif %}</a>
-        <a class="quick-report" href="{{ url_for('report') }}">＋ <span>New report</span></a>
+        <a class="quick-report" aria-label="New report" href="{{ url_for('report') }}">＋ <span>New report</span></a>
         <button class="icon-btn" id="themeBtn" type="button" title="Toggle theme" aria-label="Toggle color theme">☼</button>
         <span class="status-dot" id="connectionStatus"><i></i> <span>Connected</span></span>
       </div>

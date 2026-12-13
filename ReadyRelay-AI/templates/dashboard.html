@@ -7,16 +7,16 @@
     <span class="pill"><span class="pulse-dot"></span> COMMUNITY OVERVIEW</span>
     <h2>Welcome back, {{ current_user.name.split(' ')[0] }}.</h2>
     <p>Keep your community informed, surface what needs attention, and coordinate with verified local resources.</p>
-    <div class="hero-meta"><span>↗ {{ week_count }} new reports this week</span><span>◎ {{ my_reports }} of your reports</span></div>
+    <div class="hero-meta"><span>{{ week_count }} new reports this week</span><span>◎ {{ my_reports }} of your reports</span></div>
   </div>
   <a class="primary" href="{{ url_for('report') }}">＋ Submit a report <span aria-hidden="true">→</span></a>
 </section>
 
 <div class="stats">
-  <a class="stat stat-link" href="{{ url_for('incidents') }}"><span>Total reports</span><strong>{{ total }}</strong><small>Community submissions <span>↗</span></small></a>
-  <a class="stat danger stat-link" href="{{ url_for('incidents', severity='High') }}"><span>High priority</span><strong>{{ high }}</strong><small>Requires prompt review <span>↗</span></small></a>
-  <a class="stat stat-link" href="{{ url_for('incidents', status='Pending Review') }}"><span>Pending review</span><strong>{{ pending }}</strong><small>Awaiting human verification <span>↗</span></small></a>
-  <a class="stat stat-link" href="{{ url_for('resources') }}"><span>Available resources</span><strong>{{ available_resources }}</strong><small>{{ resources }} total listed <span>↗</span></small></a>
+  <a class="stat stat-link" href="{{ url_for('incidents') }}"><span>Total reports</span><strong>{{ total }}</strong><small>Community submissions</small></a>
+  <a class="stat danger stat-link" href="{{ url_for('incidents', severity='High') }}"><span>High priority</span><strong>{{ high }}</strong><small>Requires prompt review</small></a>
+  <a class="stat stat-link" href="{{ url_for('incidents', status='Pending Review') }}"><span>Pending review</span><strong>{{ pending }}</strong><small>Awaiting human verification</small></a>
+  <a class="stat stat-link" href="{{ url_for('resources') }}"><span>Available resources</span><strong>{{ available_resources }}</strong><small>{{ resources }} total listed</small></a>
 </div>
 
 <div class="dashboard-grid">
