@@ -18,6 +18,11 @@
       <div class="reporter-line"><span class="avatar mini-avatar">{{ incident.reporter.name[:1].upper() if incident.reporter else '?' }}</span><span>Reported by <b>{{ incident.reporter.name if incident.reporter else 'Community member' }}</b></span><span class="dot-separator">·</span><span>{{ 'Updated ' if incident.updated_at else '' }}{% if incident.updated_at %}<time class="local-time" datetime="{{ incident.updated_at.isoformat() }}Z">{{ incident.updated_at.strftime('%b %d, %H:%M') }} UTC</time>{% else %}New report{% endif %}</span></div>
       <div class="description">{{ incident.description }}</div>
       <div class="review-bar">
+        {% if incident.drive %}
+        <a class="primary small" href="{{ url_for('hub', _anchor='drive-' ~ incident.drive.id) }}">View volunteer drive →</a>
+        {% elif is_admin and incident.reviewed and incident.status != 'Pending Review' %}
+        <a class="primary small" href="{{ url_for('hub', incident=incident.id, _anchor='publish') }}">Create Volunteer Drive →</a>
+        {% endif %}
         <span class="status-pill status-{{ incident.status|lower|replace(' ', '-') }}">{{ '✓ ' if incident.reviewed else '● ' }}{{ incident.status }}</span>
         {% if is_admin %}
         <form method="post" action="{{ url_for('review_incident', incident_id=incident.id) }}" class="review-form">

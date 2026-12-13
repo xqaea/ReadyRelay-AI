@@ -550,10 +550,8 @@ def report_session():
     return response
 
 
-HELP_TYPES = ("Water", "Food", "Clothing", "Hygiene kits", "School supplies", "Other supplies")
-
-
 class HelpPost(db.Model):
+    """Legacy exchange records, retained for existing installations."""
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
     kind = db.Column(db.String(10), nullable=False)
@@ -566,79 +564,189 @@ class HelpPost(db.Model):
     owner = db.relationship("User")
 
 
-@app.route("/exchange", methods=["GET", "POST"])
-@login_required
-def exchange():
-    uid = current_user().id
-    if request.method == "POST":
-        if too_many_attempts("help", 30, 60):
-            abort(429)
-        kind, category, area, notes = (request.form.get(k, "").strip() for k in ("kind", "category", "area", "notes"))
-        if (kind not in ("Need", "Offer") or category not in HELP_TYPES or
-                not 2 <= len(area) <= 100 or not 3 <= len(notes) <= 300):
-            abort(400, description="Check the help type, area and supply details.")
-        record_attempt("help")
-        db.session.add(HelpPost(user_id=uid, kind=kind, category=category, area=area, notes=notes))
+# Drive targets use fixed units so pledges and receipts are comparable.
+SUPPLIES = {
+    "volunteer": "Volunteers", "food": "Food packs", "water": "Water bottles",
+    "clothing": "Clothing items", "hygiene": "Hygiene kits",
+    "school": "School supply kits", "other": "Other supplies",
+}
+
+
+class VolunteerDrive(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    incident_id = db.Column(db.Integer, db.ForeignKey("incident.id"), unique=True, nullable=False)
+    incident = db.relationship("Incident", backref=db.backref("drive", uselist=False))
+    title = db.Column(db.String(120), nullable=False)
+    instructions = db.Column(db.String(500), nullable=False)
+    targets = db.Column(db.JSON, nullable=False)
+    completed = db.Column(db.Boolean, default=False, nullable=False)
+    revision = db.Column(db.Integer, default=1, nullable=False)
+    __mapper_args__ = {"version_id_col": revision}
+
+    @property
+    def verified(self):
+        return self.incident.reviewed and self.incident.status != "Pending Review"
+
+    @property
+    def progress(self):
+        rows = {k: dict(goal=n, pledged=0, received=0, remaining=n) for k, n in self.targets.items()}
+        for entry in self.entries:
+            if entry.state in ("Approved", "Completed"):
+                row = rows[entry.kind]
+                row["remaining"] -= entry.quantity
+                row["received" if entry.state == "Completed" else "pledged"] += entry.quantity
+        return rows
+
+    @property
+    def status(self):
+        if self.completed:
+            return "Completed"
+        if not self.verified:
+            return "Paused"
+        return "Open" if any(row["remaining"] for row in self.progress.values()) else "Target reached"
+
+
+class Contribution(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    drive_id = db.Column(db.Integer, db.ForeignKey("volunteer_drive.id"), nullable=False, index=True)
+    drive = db.relationship("VolunteerDrive", backref=db.backref("entries", lazy="selectin"))
+    member_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
+    member = db.relationship("User")
+    kind = db.Column(db.String(20), nullable=False)
+    quantity = db.Column(db.Integer, nullable=False)
+    state = db.Column(db.String(16), default="Pending", nullable=False)
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+
+
+def hub_back(message, ok=False):
+    flash(message, "success" if ok else "error")
+    return redirect(url_for("hub"))
+
+
+def save_drive(drive, action, message):
+    from sqlalchemy.exc import IntegrityError
+    from sqlalchemy.orm.exc import StaleDataError
+    # Serialize changes to availability, including simultaneous approvals.
+    try:
+        if drive.id:
+            drive.revision += 1
+        db.session.flush()
+        log_audit(action, "drive", drive.id, message)
         db.session.commit()
-        flash("Sent to the coordinator for review.", "success")
-        return redirect(url_for("exchange"))
-    query = HelpPost.query
-    if not is_admin():
-        query = query.filter_by(user_id=uid)
-    posts = query.order_by(HelpPost.created_at.desc()).all()
-    suggestions = {}
+    except (IntegrityError, StaleDataError):
+        db.session.rollback()
+        return hub_back("The drive changed. Check its current availability and try again.")
+    return hub_back(message, True)
+
+
+@app.get("/exchange")
+@login_required
+def legacy_exchange():
+    return redirect(url_for("hub"))
+
+
+@app.get("/volunteers")
+@login_required
+def hub():
+    drives = VolunteerDrive.query.order_by(VolunteerDrive.completed, VolunteerDrive.id.desc()).all()
+    eligible = []
     if is_admin():
-        for need in posts:
-            if need.kind == "Need" and need.state == "Pending":
-                suggestions[need.id] = [o for o in posts if compatible(need, o)]
-    return render_template("exchange.html", posts=posts, suggestions=suggestions, types=HELP_TYPES)
+        eligible = Incident.query.filter(Incident.reviewed.is_(True), Incident.status != "Pending Review",
+                                         ~Incident.drive.has()).order_by(Incident.id.desc()).all()
+    mine = Contribution.query.filter_by(member_id=current_user().id).order_by(Contribution.id.desc()).all()
+    return render_template("exchange.html", drives=drives, eligible=eligible, mine=mine,
+                           selected=request.args.get("incident", type=int), supplies=SUPPLIES)
 
 
-def compatible(need, offer):
-    return (need.kind == "Need" and offer.kind == "Offer" and need.user_id != offer.user_id
-            and need.state == offer.state == "Pending" and need.category == offer.category
-            and " ".join(need.area.casefold().split()) == " ".join(offer.area.casefold().split()))
-
-
-@app.post("/exchange/<int:post_id>/match")
+@app.post("/volunteers/create")
 @admin_required
-def approve_match(post_id):
-    need = db.session.get(HelpPost, post_id)
-    offer = db.session.get(HelpPost, request.form.get("offer", 0, type=int))
-    if not need or not offer or not compatible(need, offer):
-        abort(400, description="These posts can no longer be paired.")
-    for post, other in ((need, offer), (offer, need)):
-        changed = HelpPost.query.filter_by(id=post.id, state="Pending").update(
-            dict(state="Matched", partner=other.id), synchronize_session=False)
-        if not changed:
-            db.session.rollback()
-            abort(409)
-        notify_user(post.user_id, "Supply match approved", f"Help post #{post.id} was matched. Await coordinator guidance.")
-    log_audit("exchange.matched", "help", need.id, f"Paired with offer #{offer.id}.")
-    db.session.commit()
-    return redirect(url_for("exchange"))
+def create_drive():
+    incident = db.session.get(Incident, request.form.get("incident", 0, type=int))
+    if not incident or not incident.reviewed or incident.status == "Pending Review" or not request.form.get("confirmed"):
+        return hub_back("Verify a reviewed report before publishing.")
+    if incident.drive:
+        return hub_back("This incident already has a drive.")
+    title = request.form.get("title", "").strip()
+    instructions = request.form.get("instructions", "").strip()
+    if not 3 <= len(title) <= 120 or not 10 <= len(instructions) <= 500:
+        return hub_back("Enter a drive title and coordination instructions.")
+    targets = {}
+    for kind in SUPPLIES:
+        value = request.form.get(kind, "").strip()
+        if value in ("", "0"):
+            continue
+        if not re.fullmatch(r"[1-9][0-9]{0,4}", value):
+            return hub_back("Enter whole-number targets between 1 and 99,999.")
+        targets[kind] = int(value)
+    if not targets:
+        return hub_back("Choose at least one volunteer or supply target.")
+    drive = VolunteerDrive(incident=incident, title=title, instructions=instructions, targets=targets)
+    db.session.add(drive)
+    return save_drive(drive, "drive.created", f"Volunteer drive published for report #{incident.id}.")
 
 
-@app.post("/exchange/<int:post_id>/close")
+@app.post("/volunteers/<int:drive_id>/apply")
 @login_required
-def close_help(post_id):
-    post = db.session.get(HelpPost, post_id)
-    if not post or (not is_admin() and post.user_id != current_user().id):
-        abort(404)
-    if post.state != "Closed":
-        done = is_admin() and post.partner and request.form.get("fulfilled") == "yes"
-        changed = HelpPost.query.filter_by(id=post.id, state=post.state).update(
-            dict(state="Closed", partner=None), synchronize_session=False)
-        if not changed:
-            abort(409)
-        if post.partner:
-            other = db.session.get(HelpPost, post.partner)
-            other.state = "Closed" if done else "Pending"
-            other.partner = None
-            notify_user(other.user_id, "Supply match updated", f"Help post #{other.id} is now {other.state}.")
-        notify_user(post.user_id, "Help post closed", f"Help post #{post.id} is closed.")
-        db.session.commit()
-    return redirect(url_for("exchange"))
+def contribute(drive_id):
+    drive = db.get_or_404(VolunteerDrive, drive_id)
+    kind = request.form.get("kind")
+    if drive.status != "Open" or kind not in drive.targets:
+        return hub_back("That opportunity is unavailable.")
+    quantity = request.form.get("quantity", 0, type=int)
+    if not 1 <= quantity <= drive.progress[kind]["remaining"] or (kind == "volunteer" and quantity != 1):
+        return hub_back("Choose a quantity within the remaining target.")
+    uid = current_user().id
+    if any(c.member_id == uid and c.kind == kind and
+           (c.state in ("Pending", "Approved") or (kind == "volunteer" and c.state == "Completed"))
+           for c in drive.entries):
+        return hub_back("You already have an application for this item.")
+    admins = User.query.filter_by(role="admin").all()
+    db.session.add(Contribution(drive=drive, member_id=uid, kind=kind, quantity=quantity))
+    for admin in admins:
+        notify_user(admin.id, "Volunteer Hub application", f"{drive.title} · {SUPPLIES[kind]} × {quantity}. Review in Volunteer Hub.", drive.incident_id)
+    return save_drive(drive, "drive.applied", "Application sent for administrator review.")
+
+
+@app.post("/volunteers/entry/<int:entry_id>")
+@login_required
+def manage_entry(entry_id):
+    entry = db.get_or_404(Contribution, entry_id)
+    action = request.form.get("action")
+    if action == "withdraw" and entry.member_id == current_user().id:
+        state = "Withdrawn"
+    elif is_admin() and action in ("approve", "decline", "receive"):
+        state = {"approve":"Approved", "decline":"Declined", "receive":"Completed"}[action]
+    else:
+        abort(403)
+    drive = entry.drive
+    allowed = {"Pending": {"Approved", "Declined", "Withdrawn"},
+               "Approved": {"Completed", "Declined", "Withdrawn"}}
+    if drive.completed or state not in allowed.get(entry.state, set()):
+        return hub_back("This application has already changed.")
+    if state in ("Approved", "Completed") and not drive.verified:
+        return hub_back("Review the incident again before proceeding.")
+    if state == "Approved" and entry.quantity > drive.progress[entry.kind]["remaining"]:
+        return hub_back("This pledge exceeds the remaining target.")
+    # Load the related report before changing state to avoid an early autoflush.
+    incident_id = drive.incident_id
+    entry.state = state
+    notify_user(entry.member_id, "Volunteer Hub · " + state,
+                f"{drive.title} · {SUPPLIES[entry.kind]} × {entry.quantity} · {state}", incident_id)
+    return save_drive(drive, "drive.review", f"Application #{entry_id} updated to {state}.")
+
+
+@app.post("/volunteers/<int:drive_id>/complete")
+@admin_required
+def complete_drive(drive_id):
+    drive = db.get_or_404(VolunteerDrive, drive_id)
+    if drive.status != "Target reached" or any(row["pledged"] for row in drive.progress.values()):
+        return hub_back("Confirm receipt or attendance for every target first.")
+    for entry in drive.entries:
+        if entry.state == "Pending":
+            entry.state = "Declined"
+            notify_user(entry.member_id, "Drive filled", f"{drive.title} has met its targets. Your pending application was declined.", drive.incident_id)
+    drive.completed = True
+    return save_drive(drive, "drive.completed", "Drive completed. All targets confirmed.")
 
 
 def can_manage_incident(incident):

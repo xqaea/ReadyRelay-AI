@@ -1,47 +1,102 @@
 {% extends "base.html" %}
-{% block title %}ReadyRelay · Community Help Exchange{% endblock %}
-{% block heading %}Community Help Exchange{% endblock %}
+{% block title %}ReadyRelay · Volunteer Hub{% endblock %}
+{% block heading %}Volunteer Hub{% endblock %}
+{% macro token() %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endmacro %}
 {% block content %}
-<div class="page-intro"><p>Share supply needs and offers privately with coordinators. For urgent danger, contact local emergency services.</p></div>
-<div class="relay-pair">
-<section class="panel form-panel">
-  <span class="eyebrow">Community supplies</span><h3>Request or offer help</h3>
-  <form method="post">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <label>How can we help?<select name="kind"><option value="Need">I need help</option><option value="Offer">I can help</option></select></label>
-    <label>Supply type<select name="category">{% for kind in types %}<option>{{ kind }}</option>{% endfor %}</select></label>
-    <label>General area<input name="area" required minlength="2" maxlength="100" placeholder="Barangay and city"></label>
-    <label>Items and quantity<textarea name="notes" required minlength="3" maxlength="300" placeholder="e.g. 10 bottles of drinking water"></textarea></label>
-    <p class="relay-note">Leave out names, home addresses and contact details. Only you and administrators can see your post. Coordinate through an official community channel.</p>
-    <button class="primary wide" type="submit">Send for review →</button>
-  </form>
-</section>
-<section class="panel">
-  <span class="eyebrow">{{ 'Coordinator review' if is_admin else 'Your activity' }}</span>
-  <h3>{{ 'Requests and offers' if is_admin else 'My posts' }}</h3>
-  {% for post in posts %}
-  <article class="relay-entry">
-    <div class="relay-row"><b>#{{ post.id }} · {{ post.kind }} · {{ post.category }}</b><span class="subtle-tag">{{ post.state }}</span></div>
-    <p>{{ post.area }} · {{ post.notes }}</p>
-    <p class="relay-note">{{ post.created_at.strftime('%b %d, %Y · %H:%M UTC') }}{% if is_admin %} · {{ post.owner.name }} (member #{{ post.user_id }}){% if post.partner %} · Paired with #{{ post.partner }}{% endif %}{% endif %}</p>
-    {% if post.state == 'Matched' %}<p>Coordinator approved a match. Confirm availability through your community coordinator before relying on it.</p>{% endif %}
-    {% for offer in suggestions.get(post.id, []) %}
-    <form class="relay-match" method="post" action="{{ url_for('approve_match', post_id=post.id) }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <input type="hidden" name="offer" value="{{ offer.id }}">
-      <p>Same area and type · Offer #{{ offer.id }} — {{ offer.notes }}</p>
-      <button type="submit" class="primary small">Approve match</button>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/volunteer.css') }}">
+<div class="vh">
+  <div class="vh-top">
+    <p>Choose a verified drive. Wait for approval before contributing through the official coordinator.</p>
+    <a href="#mine">My Contributions ({{ mine|length }}) ↓</a>
+  </div>
+  {% if is_admin %}
+  <details id="publish" class="panel" {% if selected or not drives %}open{% endif %}>
+    <summary>＋ Create Volunteer Drive</summary>
+    {% if eligible %}
+    <form method="post" action="{{ url_for('create_drive') }}">
+      {{ token() }}
+      <label>Reviewed incident<select name="incident" required><option value="">Choose a report</option>
+        {% for i in eligible %}<option value="{{ i.id }}" {% if i.id==selected %}selected{% endif %}>#{{ i.id }} · {{ i.title }} · {{ i.location }}</option>{% endfor %}
+      </select></label>
+      <label>Drive title<input name="title" required minlength="3" maxlength="120" placeholder="Community food and water drive"></label>
+      <label>Official coordination instructions<textarea name="instructions" rows="3" required minlength="10" maxlength="500" placeholder="Include the official collection channel, schedule, and units for other supplies. Volunteers may only assist with supervised packing and sorting. No private contact details."></textarea></label>
+      <h4>Set targets · Leave unused fields blank</h4>
+      <div class="vh-targets">{% for key, label in supplies.items() %}
+        <label>{{ label }}<input type="number" name="{{ key }}" min="0" max="99999" placeholder="0"></label>
+      {% endfor %}</div>
+      <label class="vh-confirm"><input type="checkbox" name="confirmed" required> I verified the incident and confirmed these needs with the coordinator.</label>
+      <button class="primary">Publish drive →</button>
     </form>
+    {% else %}<p>No eligible reports. <a href="{{ url_for('incidents') }}">Review an incident</a> first. Each incident can have one drive.</p>{% endif %}
+  </details>
+  {% endif %}
+  <div class="vh-grid">
+    {% for d in drives %}
+    {% set status=d.status %}
+    <article class="panel" id="drive-{{ d.id }}">
+      <div class="vh-top"><a href="{{ url_for('incident_detail', incident_id=d.incident_id) }}">Report #{{ d.incident_id }} · {{ d.incident.category }} →</a>
+      <span class="vh-state">{{ status }}</span></div>
+      <h2>{{ d.title }}</h2>
+      <div class="vh-top"><strong>{{ d.incident.location }}</strong><span class="badge {{ d.incident.severity|lower }}">{{ d.incident.severity }} priority</span></div>
+      {% if status=='Paused' %}<p>Applications paused while the incident is under review.</p>
+      {% else %}<p>{{ d.instructions }}</p>{% endif %}
+      {% for key, row in d.progress.items() %}
+      {% set volunteer=key=='volunteer' %}
+      <div class="vh-need">
+        <div class="vh-top"><b>{{ supplies[key] }}</b><strong>{{ row.remaining }} still needed</strong></div>
+        <div class="vh-track" aria-hidden="true"><i style="width:{{ row.received*100/row.goal }}%"></i><i style="width:{{ row.pledged*100/row.goal }}%"></i></div>
+        <div class="vh-top"><span class="vh-received">{{ row.received }}/{{ row.goal }} {{ 'attended' if volunteer else 'received' }}</span><span class="vh-pledged">{{ row.pledged }} {{ 'confirmed' if volunteer else 'pledged' }}</span></div>
+        {% if volunteer %}<p>Supervised packing and sorting only. Do not travel to the incident site.</p>{% endif %}
+        {% if status=='Open' and row.remaining %}
+        {% set prior=mine|selectattr('drive_id','equalto',d.id)|selectattr('kind','equalto',key)|selectattr('state','in', ['Pending','Approved','Completed'] if volunteer else ['Pending','Approved'])|list %}
+        {% if prior %}<a href="#mine">Application {{ prior[0].state|lower }} · View details ↓</a>
+        {% else %}
+        <form class="vh-actions" method="post" action="{{ url_for('contribute', drive_id=d.id) }}">
+          {{ token() }}<input type="hidden" name="kind" value="{{ key }}">
+          {% if volunteer %}<input type="hidden" name="quantity" value="1">
+          {% else %}<input aria-label="{{ supplies[key] }} quantity" type="number" required name="quantity" min="1" max="{{ row.remaining }}" placeholder="Qty">{% endif %}
+          <button class="primary small">{{ 'Apply as Volunteer' if volunteer else 'Contribute Supplies' }} →</button>
+        </form>
+        {% endif %}
+        {% endif %}
+      </div>
+      {% endfor %}
+      {% if is_admin %}
+      <details class="vh-review" {% if d.entries|selectattr('state','equalto','Pending')|list %}open{% endif %}>
+        <summary>Manage applications ({{ d.entries|length }})</summary>
+        {% for c in d.entries %}
+        <div class="vh-need">
+          <b>{{ c.member.name }} · Member #{{ c.member_id }}</b>
+          <p>{{ supplies[c.kind] }} × {{ c.quantity }} · {{ c.state }}</p>
+          <form method="post" class="vh-actions" action="{{ url_for('manage_entry', entry_id=c.id) }}">
+            {{ token() }}
+            {% if c.state=='Pending' and status=='Open' and c.quantity<=d.progress[c.kind].remaining %}<button class="primary small" name="action" value="approve">Approve</button>{% endif %}
+            {% if c.state=='Approved' and d.verified %}<button class="primary small" name="action" value="receive">{{ 'Confirm attendance' if c.kind=='volunteer' else 'Mark received' }}</button>{% endif %}
+            {% if c.state in ['Pending','Approved'] %}<button class="vh-btn" name="action" value="decline">Decline</button>{% endif %}
+          </form>
+        </div>
+        {% else %}<p>No applications yet.</p>{% endfor %}
+      </details>
+      {% if status=='Target reached' and not d.progress.values()|selectattr('pledged')|list %}
+      <form action="{{ url_for('complete_drive',drive_id=d.id) }}" method="post" data-confirm="Complete this drive and decline any outstanding pending applications?">{{ token() }}<button class="primary">Complete drive</button></form>
+      {% endif %}
+      {% endif %}
+    </article>
+    {% else %}
+    <div class="panel vh-empty"><span class="eyebrow">Community support</span><h2>No drives yet</h2><p>When an administrator verifies a need, you can offer supplies or volunteer for supervised packing here.</p><a href="{{ url_for('incidents') }}">Browse incident reports →</a></div>
     {% endfor %}
-    {% if post.state != 'Closed' %}
-    <form method="post" action="{{ url_for('close_help', post_id=post.id) }}" data-confirm="Close this post? Closing one side of a match returns the other post to review.">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <button class="secondary small" type="submit">Close post</button>
-      {% if is_admin and post.partner %}<button type="submit" name="fulfilled" value="yes" class="secondary small">Fulfilled · close both</button>{% endif %}
-    </form>
-    {% endif %}
-  </article>
-  {% else %}<p class="relay-note">No posts yet. New requests and offers will appear here.</p>{% endfor %}
-</section>
+  </div>
+  <section class="panel" id="mine">
+    <h3>My Contributions</h3>
+    {% for c in mine %}
+    <div class="vh-top vh-need">
+      <div><a href="#drive-{{ c.drive_id }}">{{ c.drive.title }}</a><p>{{ supplies[c.kind] }} × {{ c.quantity }} · <time class="local-time" datetime="{{ c.created_at.isoformat() }}Z">{{ c.created_at.strftime('%b %d, %Y') }}</time></p></div>
+      <span class="vh-state">{{ c.state }}</span>
+      {% if c.state in ['Pending','Approved'] %}
+      <form method="post" action="{{ url_for('manage_entry',entry_id=c.id) }}" data-confirm="Withdraw this contribution?">{{ token() }}<button class="vh-btn" name="action" value="withdraw">Withdraw</button></form>
+      {% endif %}
+    </div>
+    {% else %}<p>Your applications and pledges will appear here. Only you and administrators can see your participation.</p>{% endfor %}
+  </section>
 </div>
 {% endblock %}
