@@ -7,7 +7,7 @@ ReadyRelay is an AI-assisted community incident reporting and resource coordinat
 ### Community member experience
 - Responsive dashboard with report, priority, category, and resource summaries.
 - Incident submission with AI-assisted category and review-priority suggestions.
-- Safe local fallback triage when no AI key is configured or the AI service is unavailable.
+- Safe local fallback triage when the selected AI service is unavailable.
 - Duplicate-similarity hints, report ownership, and report editing.
 - Searchable and filterable community incident list with pagination.
 - Personal report view, resource directory, account settings, and password change.
@@ -72,14 +72,24 @@ Open `http://127.0.0.1:5000`. Create the first administrator with the interactiv
 
 ## Optional AI triage
 
-Add your own API key to `.env`:
+For local Windows use, install Ollama on the same machine as Flask. Run `ollama pull qwen2.5:7b` once, then `py -m flask --app app check-ollama` from the app folder. Set these values in `.env` and restart Flask:
 
 ```env
+AI_PROVIDER=ollama
+OLLAMA_MODEL=qwen2.5:7b
+```
+
+This mode uses the local Ollama service on 127.0.0.1:11434. Keep the service running. A slow or unavailable model or invalid reply triggers keyword analysis without calling OpenAI. Docker containers have their own loopback interface. Use `AI_PROVIDER=keywords` to skip model calls. Without an explicit provider, an existing OpenAI key selects OpenAI, otherwise the app tries Ollama.
+
+For optional OpenAI use:
+
+```env
+AI_PROVIDER=openai
 OPENAI_API_KEY=your_key_here
 OPENAI_MODEL=gpt-5-mini
 ```
 
-The AI suggests a category, review priority, neutral summary, and coordination checklist. Its output is validated before it is saved. If the key is missing or the API request fails, ReadyRelay uses the local fallback. Every AI result is presented as unverified and must be reviewed by a person.
+The AI suggests a category, review priority, neutral summary, and coordination checklist. Its output is validated before it is saved. If the selected provider fails, ReadyRelay uses the local fallback. Every AI result is presented as unverified and must be reviewed by a person.
 
 ## Optional password-reset email
 
