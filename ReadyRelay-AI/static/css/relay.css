@@ -17,3 +17,19 @@
 @media(min-width:1100px){
   .detail-grid .side-stack > .panel.safety-panel:last-child{grid-area:1 / 2}
 }
+
+.relay-entry button.secondary:not([name]) {
+  color:#ffced1;
+  background:#40232e;
+  border:1px solid #cc7881;
+  min-height:40px;
+  font-size:14px;
+}
+.relay-entry button.secondary:not([name]):hover {background:#582836}
+body.light .relay-entry button.secondary:not([name]) {
+  color:#991b30;
+  background:#fff1f2;
+  border-color:#b54858;
+}
+body.light .relay-entry button.secondary:not([name]):hover {background:#ffe0e4}
+.relay-entry button.secondary:not([name]):focus-visible {outline:3px solid currentColor;outline-offset:3px}
