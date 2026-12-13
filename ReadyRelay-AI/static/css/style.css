@@ -55,24 +55,27 @@ body.light{background:#f0f5fa;color:#172632}body.light .sidebar{background:rgba(
   .main .mobile-signout button {color:#ffb4ad;background:#ff796b14;border:1px solid #ff796b66;font-size:14px}
   .light .main .mobile-signout button {color:#a12422}
   .main .topbar .quick-report {display:none}
-  .mobile-nav a.mobile-report {gap:3px;align-content:end;padding-bottom:3px}
+  .mobile-nav a.mobile-report {gap:5px;align-content:end;padding-bottom:3px}
   .mobile-nav .mobile-report span {
     display:grid;place-items:center;width:44px;height:44px;margin-top:-16px;
     border-radius:50%;background:linear-gradient(135deg,#5ce9ff,#9985ff);
     color:#071827;font:500 32px/1 system-ui;box-shadow:0 3px 12px #419bff45;
   }
   .mobile-nav .mobile-report small {font-size:12px;font-weight:800}
-  .mobile-nav .mobile-report.active span {outline:2px solid currentColor;outline-offset:-4px}
+  .mobile-nav .mobile-report.active span {box-shadow:0 0 16px #42dcff70}
+  .light .mobile-nav .mobile-report.active span {box-shadow:0 2px 14px #00b6df66}
   html {scroll-padding-bottom:calc(96px + env(safe-area-inset-bottom))}
   .main:not(.full) {width:100%;margin:0;padding:env(safe-area-inset-top) max(14px,env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
   .mobile-nav {position:fixed;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));z-index:20;inset:auto 0 max(8px,env(safe-area-inset-bottom));width:min(560px,96%);margin:auto;background:#0c1926;border:1px solid #ffffff24;border-radius:18px;padding:5px;box-shadow:0 6px 24px #0004}
   .mobile-nav a {display:grid;place-items:center;align-content:center;gap:4px;min-height:52px;padding:0;color:#b6c6d7;border-radius:13px}
   .mobile-nav a span {font-size:20px;line-height:1}
   .mobile-nav a small {font-size:clamp(10px,2.8vw,12px);font-weight:600}
-  .mobile-nav a.active {background:#61dfff1a;color:#79ebff}
+  .mobile-nav a.active {color:#79ebff}
   .light .mobile-nav {background:#fff;border-color:#d5e3eb}
   .light .mobile-nav a {color:#466073}
-  .light .mobile-nav a.active {background:#def5ff;color:#005c78}
+  .light .mobile-nav a.active {color:#005c78}
+  .mobile-nav a.active:not(.mobile-report) {background:#61dfff1a}
+  .light .mobile-nav a.active:not(.mobile-report) {background:#def5ff}
   .dashboard-grid,.bottom-grid {grid-template-columns:1fr}
   .auth-page.single {padding:16px}
 }
