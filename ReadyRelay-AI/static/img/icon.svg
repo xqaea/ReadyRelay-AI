@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#63e5ff"/><stop offset="1" stop-color="#8e7aff"/></linearGradient></defs>
-  <rect width="512" height="512" rx="116" fill="#071018"/>
-  <rect x="34" y="34" width="444" height="444" rx="98" fill="url(#g)" opacity=".14"/>
-  <path d="M342 154c-24-24-54-36-91-36-84 0-143 59-143 142s59 142 143 142c39 0 74-14 100-41l-47-47c-14 14-31 21-53 21-46 0-76-31-76-75s30-75 76-75c20 0 37 6 51 19z" fill="url(#g)"/>
-  <path d="M300 247h75v54h-75z" rx="12" fill="#071018" opacity=".9"/>
-  <path d="M337 227v94" stroke="#071018" stroke-width="13" stroke-linecap="round" opacity=".9"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <title>ReadyRelay AI</title>
+  <rect width="100" height="100" rx="26" fill="#fff"/>
+  <g transform="translate(6 25) scale(.1)">
+    <path fill="#1259eb" d="M120 0H405Q500 0 527 84L373 276H461L434 342Q408 297 348 297H293L425 481H264L206 399L173 477H0L17 438H100L158 372H231A27 27 0 1 0 231 354H149L91 420H24L125 183H341C394 183 399 108 350 108H75Z"/>
+    <path fill="#7c2aeb" d="M484 0H715C916 0 932 285 728 299L870 481H689L585 330L521 481H447L412 432L602 209H507L589 14L541 67Q526 24 484 0ZM613 110L582 187H704C758 187 762 110 714 110Z" fill-rule="evenodd"/>
+  </g>
 </svg>
