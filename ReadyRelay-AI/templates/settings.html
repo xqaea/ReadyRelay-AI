@@ -2,6 +2,7 @@
 {% block title %}ReadyRelay AI — Account settings{% endblock %}
 {% block heading %}Account settings{% endblock %}
 {% block content %}
+<form class="mobile-signout" method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="secondary wide">Sign out</button></form>
 <div class="page-intro"><p>Manage your profile and keep your sign-in details current.</p><span class="secure-note">▣ Protected account</span></div>
 <div class="settings-layout">
   <section class="panel form-panel"><div class="settings-profile"><div class="profile-avatar">{{ user.name[:1].upper() }}</div><div><span class="eyebrow">{{ 'Administrator' if is_admin else 'Community member' }}</span><h3>{{ user.name }}</h3><p class="muted">Member since {{ user.created_at.strftime('%B %Y') }}</p></div></div>
@@ -16,7 +17,6 @@
     </form>
   </section>
   <aside class="side-stack"><div class="panel"><span class="eyebrow">Account access</span><h3>{{ 'Administrator' if is_admin else 'Community member' }}</h3><p class="muted">{% if is_admin %}You can review reports, manage shared resources, and export incident data.{% else %}You can submit reports, track your submissions, and browse community resources.{% endif %}</p><div class="mini-metric"><span>Account email</span><b>{{ user.email }}</b></div><div class="mini-metric"><span>Account type</span><b>{{ user.role|title }}</b></div></div>
-    <form class="mobile-signout" method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="secondary wide">Sign out</button></form>
   {% if is_admin %}<div class="panel"><span class="eyebrow">Administration</span><h3>Workspace activity</h3><p class="muted">Review recent changes to incident statuses, reports, resources, and accounts.</p><a class="text-action" href="{{ url_for('admin_activity') }}">Open activity log →</a></div>{% endif %}
   <div class="warning"><b>Keep your account secure</b><p>Never share your password. ReadyRelay administrators should never ask you to send it by email or chat.</p></div></aside>
 </div>
