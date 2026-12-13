@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='inbox1') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='spacing2') }}">
 <link rel="stylesheet" href="/static/css/relay.css?v=close2">
 </head>
 <body>
@@ -32,7 +32,6 @@
       <a href="{{ url_for('incidents') }}" class="{% if request.endpoint in ['incidents','incident_detail'] %}active{% endif %}"><span class="nav-symbol">◉</span> Incidents</a>
       <a href="{{ url_for('resources') }}" class="{% if request.endpoint in ['resources', 'edit_resource'] %}active{% endif %}"><span class="nav-symbol">▦</span> Resources</a>
       <a href="{{ url_for('exchange') }}" class="{{ 'active' if request.endpoint=='exchange' }}"><span class="nav-symbol">⇄</span> Help Exchange</a>
-      <a href="{{ url_for('notifications') }}" aria-label="Notifications" {% if request.endpoint == 'notifications' %}class="active" aria-current="page"{% endif %}><span class="nav-symbol" aria-hidden="true">✉</span> Notifications{% if unread_notification_count %} ({{ unread_notification_count }}){% endif %}</a>
       {% if is_admin %}<a href="{{ url_for('admin_activity') }}" class="{% if request.endpoint == 'admin_activity' %}active{% endif %}"><span class="nav-symbol">◷</span> Activity log</a>{% endif %}
     </nav>
     <div class="sidebar-bottom">
