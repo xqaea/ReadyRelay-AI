@@ -120,3 +120,9 @@ body.light{background:#f0f5fa;color:#172632}body.light .sidebar{background:rgba(
   .password-help a {min-height:44px}
   .auth-card-wrap {padding:24px 14px}
 }
+
+#themeBtn {display:grid;place-items:center;padding:0;color:#ffe097}
+.light #themeBtn {color:#183956;background:#fff;border-color:rgba(20,55,75,.12)}
+#themeBtn .moon, .light #themeBtn .sun {display:none}
+.light #themeBtn .moon {display:block}
+#themeBtn:focus-visible {outline:2px solid currentColor;outline-offset:3px}

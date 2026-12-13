@@ -54,7 +54,15 @@
       <div class="top-actions">
         <a class="notification-button" href="{{ url_for('notifications') }}" aria-label="Notifications"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 5-2 6-3 8h18c-1-2-3-3-3-8M10 20q2 3 4 0"/></svg>{% if unread_notification_count %}<span>{{ unread_notification_count if unread_notification_count < 100 else '99+' }}</span>{% endif %}</a>
         <a class="quick-report" aria-label="New report" href="{{ url_for('report') }}">＋ <span>New report</span></a>
-        <button class="icon-btn" id="themeBtn" type="button" title="Toggle theme" aria-label="Toggle color theme">☼</button>
+        <button class="icon-btn" id="themeBtn" type="button" title="Toggle theme" aria-label="Toggle color theme">
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+            <path class="moon" fill="currentColor" d="M21.6 14A10 10 0 0 1 10 2.4 10 10 0 1 0 21.6 14Z"/>
+            <g class="sun" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+            </g>
+          </svg>
+        </button>
         <span class="status-dot" id="connectionStatus"><i></i> <span>Connected</span></span>
       </div>
     </header>

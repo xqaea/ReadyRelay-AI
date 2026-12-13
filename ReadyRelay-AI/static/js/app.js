@@ -10,7 +10,7 @@
   const updateThemeButton = () => {
     if (!themeButton) return;
     const isLight = document.body.classList.contains("light");
-    themeButton.textContent = isLight ? "☾" : "☼";
+    themeButton.title = isLight ? "Switch to dark mode" : "Switch to light mode";
     themeButton.setAttribute("aria-label", isLight ? "Switch to dark theme" : "Switch to light theme");
     const meta = $('meta[name="theme-color"]');
     if (meta) meta.content = isLight ? "#f0f5fa" : "#071018";
